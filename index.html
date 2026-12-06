@@ -49,6 +49,8 @@ h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:14px 0 12px}
 .count{font-size:14px;color:var(--mut);text-align:right;white-space:nowrap}.count b{display:block;font-size:24px;line-height:1;color:var(--ink)}
 .note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.head h2{white-space:nowrap}
+.tq{width:100%;appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 36px;font-size:16px;margin:0 0 10px;background:var(--card) no-repeat 12px 50%/16px 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa6b0' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");color:var(--ink)}
 .empty{padding:40px 4px;color:var(--mut);text-align:center}
 /* bottom tabs */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bar);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);padding:6px var(--gut) calc(6px + var(--safe-b));display:flex;justify-content:center}
@@ -82,6 +84,24 @@ h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1
 .grp.slim{display:flex;align-items:center;gap:12px;padding:9px 14px}.grp.slim h3{margin:0}.grp.slim h3 em{display:none}
 .grp.off{opacity:.92}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.rows{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rw{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:44px;font-size:16px;border-top:1px solid var(--line)}
+.rw:first-child{border-top:none}
+.rw::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--gc);flex:0 0 auto}
+.rw .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rw .n i{font-style:normal;color:var(--mut)}
+.rw small{color:var(--mut);font-size:13px;white-space:nowrap}
+.rw .sx{color:var(--blue);font-weight:800}
+.rw.mine{background:color-mix(in srgb,var(--blue) 16%,var(--bg));font-weight:700}
+.rw.mine::after{content:"Du";font-size:11px;font-weight:800;color:#fff;background:var(--blue);border-radius:99px;padding:2px 7px}
+.off .rw::before{opacity:.55}
+details.grp>summary{list-style:none;cursor:pointer}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary h3{margin:0}
+details.grp[open]>summary h3{margin:0 0 8px}
+details.grp>summary h3 em::after{content:"  ▾";font-size:12px}
+details.grp[open]>summary h3 em::after{content:"  ▴"}
+.grp.slim .rows{flex:1;border:none;background:none}.grp.slim .rw{min-height:30px;padding:0}
 .chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px 6px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:15px;min-height:36px}
 .chip::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--gc);flex:0 0 auto}
 .chip small{color:var(--mut);font-size:12px}
@@ -104,7 +124,7 @@ h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1
 .cd.today{outline:2.5px solid var(--green);outline-offset:1px}
 .cd.cov{opacity:.6;border-style:dashed}
 /* team */
-.tw{overflow:auto;max-height:calc(100dvh - 240px);border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch;margin:0 calc(-1*var(--gut) + 6px)}
+.tw{overflow:auto;max-height:calc(100dvh - 290px);border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch;margin:0 calc(-1*var(--gut) + 6px)}
 .team{border-collapse:separate;border-spacing:0;font-size:13px}
 .team th,.team td{border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding:0;text-align:center}
 .team thead th{position:sticky;top:0;z-index:2;background:var(--bg);font-weight:600;line-height:1.15;padding:4px 0;min-width:38px;color:var(--mut)}
@@ -291,16 +311,19 @@ function renderDay(){
   const work=Object.keys(groups).filter(c=>!OFF.includes(c)).sort((a,b)=>ord(a)-ord(b)),off=Object.keys(groups).filter(c=>OFF.includes(c)).sort((a,b)=>ord(a)-ord(b));
   const nWork=work.reduce((s,c)=>s+groups[c].length,0),d=dt(month,day),hol=holiday(d);
   const sws=swapsOn(month,day),swN=new Set(sws.flatMap(c=>[c.a,c.b]));
-  const chip=x=>`<span class="chip${x.name===me?" mine":""}">${esc(x.name)}${swN.has(x.name)?' <span class="sx" title="getauscht">↔</span>':""}${x.info?` <small>${esc(x.info)}</small>`:""}</span>`;
-  const grp=(c,cls)=>`<section class="grp ${cls}" style="--gc:${col(c)}"><h3><span>${esc(c)}${CODES[c]&&!CODES[c].split(" ").includes(c)?` · ${esc(CODES[c])}`:""}</span><em>${groups[c].length}</em></h3><div class="chips">${groups[c].slice().sort((a,b)=>a.name.localeCompare(b.name,"de")).map(chip).join("")}</div></section>`;
+  const nm=n=>{const [a,b]=n.split(",");return b?`${esc(a.trim())} <i>${esc(b.trim())}</i>`:esc(n)};
+  const chip=x=>`<div class="rw${x.name===me?" mine":""}"><span class="n">${nm(x.name)}${swN.has(x.name)?' <span class="sx" title="getauscht">↔</span>':""}</span>${x.info?`<small>${esc(x.info)}</small>`:""}</div>`;
+  const grp=(c,cls)=>`<section class="grp ${cls}" style="--gc:${col(c)}"><h3><span>${esc(c)}${CODES[c]&&!CODES[c].split(" ").includes(c)?` · ${esc(CODES[c])}`:""}</span><em>${groups[c].length}</em></h3><div class="rows">${groups[c].slice().sort((a,b)=>a.name.localeCompare(b.name,"de")).map(chip).join("")}</div></section>`;
   const free=p.people.filter(x=>!(x.days[day-1]||"").trim()&&!sickWE.has(x.name));
   v.innerHTML=meCard(p)+`<div class="strip" id="strip" role="tablist" aria-label="Tage">${strip}</div>`+
    `<div class="head"><div><h2>${WDL[d.getDay()]}, ${day}. ${MON[d.getMonth()]}</h2>${hol?`<div class="note" style="margin:4px 0 0;color:var(--red)">${esc(hol)}</div>`:""}</div><div class="count"><b>${nWork}</b>im Dienst</div></div>`+
-   `<div class="board">${work.map(c=>grp(c,c==="I6"?"slim":"")).join("")||`<p class="empty">An diesem Tag ist niemand eingetragen.</p>`}${off.map(c=>grp(c,"off")).join("")}${free.length?`<section class="grp off" style="--gc:var(--line)"><h3><span>Frei</span><em>${free.length}</em></h3><div class="chips">${free.map(chip).join("")}</div></section>`:""}</div>`+
+   `<div class="board">${work.map(c=>grp(c,c==="I6"?"slim":"")).join("")||`<p class="empty">An diesem Tag ist niemand eingetragen.</p>`}${off.map(c=>grp(c,"off")).join("")}${free.length?`<details class="grp off" style="--gc:var(--mut)"${freeOpen?" open":""} id="freeD"><summary><h3><span>Frei</span><em>${free.length}</em></h3></summary><div class="rows">${free.slice().sort((a,b)=>a.name.localeCompare(b.name,"de")).map(chip).join("")}</div></details>`:""}</div>`+
    (sws.length?`<p class="swl">↔ Getauscht: ${sws.map(c=>{const d1=inD(c.d1,dk(month,day));return esc(`${short(d1?c.b:c.a)} kommt für ${short(d1?c.a:c.b)}`)}).join(" · ")}</p>`:"")+
    `<p class="note">Tipp: Nach links oder rechts wischen wechselt den Tag.</p>`;
   const s=$("strip").querySelector(".sel");if(s)s.scrollIntoView({inline:"center",block:"nearest"});
+  const fd=$("freeD");if(fd)fd.ontoggle=()=>{freeOpen=fd.open};
 }
+let freeOpen=false;
 
 /* ---------- Monat ---------- */
 function renderMonth(){
@@ -328,10 +351,10 @@ function renderTeam(){
   const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
   const n=dim(month),me=getMe(),swC=new Set();
   Object.values(plans).forEach(q=>(q.changes||[]).forEach(c=>{if(c.type==="tausch")[].concat(c.d1,c.d2).forEach(k=>{swC.add(k+"|"+c.a);swC.add(k+"|"+c.b)})}));
-  let h=`<div class="head"><h2>${esc(mLabel(month))}</h2><div class="count">Feld antippen<br>für den Tag</div></div><div class="tw"><table class="team"><thead><tr><th class="nm">Name</th>`;
+  let h=`<div class="head"><h2>${esc(mLabel(month))}</h2><div class="count">Feld antippen<br>für den Tag</div></div><input class="tq" id="tq" type="search" placeholder="Name suchen …" autocomplete="off" enterkeyhint="search" value="${esc(teamQ)}"><div class="tw"><table class="team"><thead><tr><th class="nm">Name</th>`;
   const cls=[];for(let d=1;d<=n;d++){const t=dt(month,d),w=t.getDay(),hol=holiday(t),isT=month===todayKey&&d===now.getDate();cls[d]=`${w%6===0||hol?"we":""}${isT?" td":""}${w===1&&d>1?" wk":""}`;h+=`<th class="${cls[d]}${hol?" hol":""}" title="${esc(hol)}">${WD[w]}<b>${d}</b></th>`}
   h+=`</tr></thead><tbody>`;const cnt=Array(n+1).fill(0);
-  p.people.forEach(x=>{const [ln,fn]=x.name.split(",");h+=`<tr class="${x.name===me?"mine":""}"><th class="nm" title="${esc(x.name)}"><b>${esc(ln.trim())}</b><small>${esc((fn||"").trim())}${x.info?` · ${esc(x.info)}`:""}</small></th>`;
+  p.people.forEach(x=>{const [ln,fn]=x.name.split(",");h+=`<tr class="${x.name===me?"mine":""}" data-n="${esc(x.name.toLowerCase())}"><th class="nm" title="${esc(x.name)}"><b>${esc(ln.trim())}</b><small>${esc((fn||"").trim())}${x.info?` · ${esc(x.info)}`:""}</small></th>`;
     for(let d=1;d<=n;d++){let c=(x.days[d-1]||"").trim(),cov=false;if(!c){const s=sickCover(x.name,month,d);if(s){c=s;cov=true}}const k=(!c?"":OFF.includes(c)?"off":"work")+(cov?" cov":"");if(k==="work")cnt[d]++;
       h+=`<td class="${cls[d]} ${k}${swC.has(dk(month,d)+"|"+x.name)?" sxc":""}" style="${c?`--gc:${col(c)}`:""}"><button class="tc" data-d="${d}" aria-label="${esc(x.name)}, ${d}.: ${esc(c?(CODES[c]||c):"frei")}">${c?esc(c):""}</button></td>`}
     h+=`</tr>`});
@@ -340,9 +363,12 @@ function renderTeam(){
   if(BOSS())h+=`<p class="note">„im Dienst“ zählt Mo–Fr auch ${esc(short(BOSS()))} mit, wenn niemand I6 hat.</p>`;
   const ch=(p.changes||[]).slice().reverse();
   h+=`<section class="panel"><h3>Änderungen seit dem Aushang</h3>${ch.length?`<ul class="chg">${ch.map(c=>`<li>${esc(chgText(c))}${c.at?` <small>· ${new Date(c.at).toLocaleDateString("de-AT")}</small>`:""}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">Noch keine Änderungen.</p>`}</section>`;
-  h+=`<section class="panel"><h3>Abkürzungen</h3><div class="legend">${Object.entries(CODES).filter(([k])=>k!=="?"&&(role==="chef"||!["K","KA"].includes(k))).map(([k,v2])=>`<span style="--gc:${col(k)}"><b>${k}</b> ${v2===k?"":esc(v2.replace(/^Dienst /,""))}</span>`).join("")}</div></section>`;
+  h+=`<section class="panel"><h3>Abkürzungen</h3><div class="legend">${Object.entries(CODES).filter(([k])=>k!=="?"&&(!["K","KA"].includes(k)||Object.values(plans).some(q=>q.people.some(x=>x.days.includes(k))))).map(([k,v2])=>`<span style="--gc:${col(k)}"><b>${k}</b> ${v2===k?"":esc(v2.replace(/^Dienst /,""))}</span>`).join("")}</div></section>`;
   v.innerHTML=h;const tw=v.querySelector(".tw"),tc=tw.querySelector("th.td");if(tc)tw.scrollLeft=Math.max(0,tc.offsetLeft-150);
+  const flt=()=>{const q=teamQ.trim().toLowerCase();tw.querySelectorAll("tbody tr").forEach(r=>r.hidden=!!q&&!r.dataset.n.includes(q))};
+  $("tq").oninput=e=>{teamQ=e.target.value;flt()};flt();
 }
+let teamQ="";
 
 /* ---------- Essen ---------- */
 const FCAT=[["suppe","Tagessuppe","🥣","--c-I2"],["klassiker","Klassiker","🍽","--c-LD"],["chef","Chef's Spezial","⭐","--c-I6"],["fleischlos","Bewusst fleischlos","🌱","--green"],["topf","Suppentopf","🍲","--c-A2"]];

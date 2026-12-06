@@ -13,14 +13,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BandPlan">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1419" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0f1419">
 <style>
 @font-face{font-family:Archivo;font-weight:400;font-display:swap;src:url(fonts/archivo-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(fonts/archivo-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(fonts/archivo-latin-800-normal.woff2) format("woff2")}
-:root{color-scheme:light dark;
+:root{color-scheme:dark;
 --bg:light-dark(#ffffff,#0f1419);--ink:light-dark(#111820,#eef2f5);--mut:light-dark(#5b6670,#9aa6b0);--line:light-dark(#dde3e8,#26313a);--card:light-dark(#f4f7f9,#17202a);--bar:light-dark(rgba(255,255,255,.92),rgba(15,20,25,.92));
 --green:light-dark(#178a4c,#3fc57e);--blue:light-dark(#1d5fd1,#6b9cff);--red:light-dark(#c0392b,#ff7a6b);
 --c-I9a:light-dark(#1d5fd1,#6b9cff);--c-I6:light-dark(#6a3fd1,#a98bff);--c-LD:light-dark(#d26a12,#ffa257);--c-A2:light-dark(#0f8a8a,#45cccc);--c-C2:light-dark(#2f7d3a,#6fd07f);--c-I2:light-dark(#3f6fb0,#8fb4ff);
@@ -74,6 +73,13 @@ h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1
 .day{flex:0 0 50px;scroll-snap-align:center;display:grid;place-items:center;gap:1px;padding:7px 0;border-radius:14px;border:1px solid var(--line);background:var(--bg);min-height:62px}
 .day span{font-size:12px;color:var(--mut)}.day b{font-size:19px;font-weight:800;line-height:1}.day i{font-style:normal;font-size:11px;font-weight:700;color:var(--gc,var(--green));min-height:14px}
 .day.we{background:var(--card)}
+.day.hol span{color:var(--red);font-weight:700}.day.hol{border-color:color-mix(in srgb,var(--red) 55%,var(--line))}
+.day.sel.hol span{color:var(--bg)}
+.with{font-size:12.5px;color:var(--mut);line-height:1.35}.with b{color:var(--ink);font-weight:600}
+.todayb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + var(--safe-b));z-index:19;border:1px solid var(--line);background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;border-radius:99px;padding:9px 16px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+@keyframes inR{from{transform:translateX(36px);opacity:.15}}@keyframes inL{from{transform:translateX(-36px);opacity:.15}}
+.inR{animation:inR .22s ease-out}.inL{animation:inL .22s ease-out}
+@media (prefers-reduced-motion:reduce){.inR,.inL{animation:none}}
 .day.today span{color:var(--green);font-weight:700}
 .day.sel{background:var(--ink);border-color:var(--ink);color:var(--bg)}.day.sel span,.day.sel i{color:var(--bg)}
 /* board */
@@ -120,7 +126,10 @@ details.grp[open]>summary h3 em::after{content:"  ▴"}
 .cd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:4px 1px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .cd .dn{font-size:12px;color:var(--mut)}.cd b{font-size:14px;font-weight:800;color:var(--gc)}
 .cd.work{background:color-mix(in srgb,var(--gc) 16%,var(--bg));border-color:color-mix(in srgb,var(--gc) 40%,var(--bg))}
-.cd.off{background:var(--card)}.cd.free b{color:var(--mut);font-weight:500;font-size:12px}
+.cd.off{background:var(--card)}.cd.free b{display:none}.cd.free .dn{font-size:15px;color:var(--mut)}
+.cd.we.free{background:var(--card);border-color:transparent}
+.cd.hol .dn{color:var(--red);font-weight:800}.cd.hol.free{border-color:color-mix(in srgb,var(--red) 50%,var(--line))}
+.cal .wd.we{color:var(--ink);font-weight:700}
 .cd.today{outline:2.5px solid var(--green);outline-offset:1px}
 .cd.cov{opacity:.6;border-style:dashed}
 /* team */
@@ -188,6 +197,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 <main>
   <div class="demo" id="demo" hidden><span><b>Beispieldaten</b> mit erfundenen Namen</span><button id="demoLogin">Anmelden</button></div>
   <div id="view"><p class="empty">Lädt …</p></div>
+  <button class="todayb" id="todayB" hidden>↩ Heute</button>
 </main>
 
 <nav class="tabs" aria-label="Ansicht"><div class="in">
@@ -297,13 +307,15 @@ function meCard(p){
   const c=eff(day),isT=month===todayKey&&day===now.getDate();
   const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`Dienst ${c}`;
   const next=[];for(let i=1;i<=3&&day+i<=dim(month);i++){const cc=eff(day+i),t=dt(month,day+i);next.push(`<span style="--gc:${cc?col(cc):"var(--mut)"}">${i===1?"Morgen":WD[t.getDay()]} <b>${esc(cc||"frei")}</b></span>`)}
-  return `<div class="me" style="--gc:${c?col(c):"var(--mut)"}"><div class="big"><b>${esc(c||"frei")}</b><small>${isT?"heute":`${WD[dt(month,day).getDay()]} ${day}.`}</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${esc(what)}</span>${next.length?`<div class="next">${next.join("")}</div>`:""}</div></div>`}
+  let wl="";if(c&&!OFF.includes(c)&&c!=="?"){const mates=p.people.filter(x=>x.name!==me&&(x.days[day-1]||"").trim()===c).map(x=>x.name.split(",")[0].trim()).sort((a,b)=>a.localeCompare(b,"de"));
+    if(mates.length)wl=`<div class="with">Mit dir: <b>${mates.slice(0,3).map(esc).join(", ")}</b>${mates.length>3?` +${mates.length-3}`:""}</div>`}
+  return `<div class="me" style="--gc:${c?col(c):"var(--mut)"}"><div class="big"><b>${esc(c||"frei")}</b><small>${isT?"heute":`${WD[dt(month,day).getDay()]} ${day}.`}</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${esc(what)}</span>${next.length?`<div class="next">${next.join("")}</div>`:""}${wl}</div></div>`}
 function renderDay(){
   const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
   const n=dim(month);if(!day||day>n)day=month===todayKey?now.getDate():1;
   const me=getMe(),mp=p.people.find(x=>x.name===me);
   let strip="";for(let d=1;d<=n;d++){const t=dt(month,d),w=t.getDay(),c=mp?(mp.days[d-1]||"").trim():"",isT=month===todayKey&&d===now.getDate();
-    strip+=`<button class="day${d===day?" sel":""}${isT?" today":""}${w%6===0||holiday(t)?" we":""}" data-d="${d}" role="tab" aria-selected="${d===day}" style="${c?`--gc:${col(c)}`:""}"><span>${isT?"heute":WD[w]}</span><b>${d}</b><i>${c?esc(c):""}</i></button>`}
+    strip+=`<button class="day${d===day?" sel":""}${isT?" today":""}${w%6===0||holiday(t)?" we":""}${holiday(t)?" hol":""}" data-d="${d}" role="tab" aria-selected="${d===day}" style="${c?`--gc:${col(c)}`:""}"><span>${isT?"heute":WD[w]}</span><b>${d}</b><i>${c?esc(c):""}</i></button>`}
   const groups={},sickWE=new Set();
   p.people.forEach(x=>{let c=(x.days[day-1]||"").trim();if(!c){const s=sickCover(x.name,month,day);if(s){c=s;sickWE.add(x.name)}}if(c)(groups[c]=groups[c]||[]).push(x)});
   if(!groups.I6&&bossExtra(month,day,p))groups.I6=[{name:BOSS(),info:"",days:[]}];
@@ -322,7 +334,10 @@ function renderDay(){
    `<p class="note">Tipp: Nach links oder rechts wischen wechselt den Tag.</p>`;
   const s=$("strip").querySelector(".sel");if(s)s.scrollIntoView({inline:"center",block:"nearest"});
   const fd=$("freeD");if(fd)fd.ontoggle=()=>{freeOpen=fd.open};
+  if(slideDir){const cl=slideDir>0?"inR":"inL";v.querySelectorAll(".head,.board").forEach(el=>el.classList.add(cl));slideDir=0}
 }
+let slideDir=0;
+const setDay=d=>{if(!d||d===day)return;slideDir=d>day?1:-1;day=d;render()};
 let freeOpen=false;
 
 /* ---------- Monat ---------- */
@@ -334,10 +349,10 @@ function renderMonth(){
   if(!mp){v.innerHTML=h+`<p class="empty">${sel&&sel===BOSS()?`${esc(short(sel))} steht nicht im Dienstplan. Mo–Fr Chef vom Dienst, wenn niemand I6 hat.`:"Wähle einen Namen, dann siehst du den ganzen Monat."}</p>`;return}
   const n=dim(month);let nW=0,nF=0;const ab={},eff=[];
   for(let d=1;d<=n;d++){let c=(mp.days[d-1]||"").trim(),cov=false;if(!c){const s=sickCover(mp.name,month,d);if(s){c=s;cov=true}}eff[d]={c,cov};if(!c)nF++;else if(OFF.includes(c)||c==="?")ab[c]=(ab[c]||0)+1;else nW++}
-  h+=`<div class="mstat"><span><b>${nW}</b> Dienste</span><span><b>${nF}</b> frei</span>${Object.keys(ABW).filter(k=>ab[k]).map(k=>`<span><b>${ab[k]}</b> ${ABW[k]}</span>`).join("")}</div><div class="cal">${["Mo","Di","Mi","Do","Fr","Sa","So"].map(w=>`<div class="wd">${w}</div>`).join("")}`;
+  h+=`<div class="mstat"><span><b>${nW}</b> Dienste</span><span><b>${nF}</b> frei</span>${Object.keys(ABW).filter(k=>ab[k]).map(k=>`<span><b>${ab[k]}</b> ${ABW[k]}</span>`).join("")}</div><div class="cal">${["Mo","Di","Mi","Do","Fr","Sa","So"].map((w,i)=>`<div class="wd${i>4?" we":""}">${w}</div>`).join("")}`;
   h+="<div></div>".repeat((dt(month,1).getDay()+6)%7);
   for(let d=1;d<=n;d++){const {c,cov}=eff[d],isT=month===todayKey&&d===now.getDate();
-    h+=`<button class="cd ${!c?"free":OFF.includes(c)?"off":"work"}${cov?" cov":""}${isT?" today":""}" data-d="${d}" style="--gc:${c?col(c):"var(--mut)"}" aria-label="${d}. ${esc(c?(CODES[c]||c):"frei")}"><span class="dn">${d}</span><b>${c?esc(c):"frei"}</b></button>`}
+    const tt=dt(month,d),hl=holiday(tt);h+=`<button class="cd ${!c?"free":OFF.includes(c)?"off":"work"}${cov?" cov":""}${isT?" today":""}${tt.getDay()%6===0?" we":""}${hl?" hol":""}" data-d="${d}" style="--gc:${c?col(c):"var(--mut)"}" aria-label="${d}. ${esc(c?(CODES[c]||c):"frei")}${hl?", "+esc(hl):""}"><span class="dn">${d}</span><b>${c?esc(c):"frei"}</b></button>`}
   v.innerHTML=h+`</div><p class="note">Tippe auf einen Tag, um zu sehen, wer Dienst hat.</p>`;
 }
 
@@ -364,7 +379,7 @@ function renderTeam(){
   const ch=(p.changes||[]).slice().reverse();
   h+=`<section class="panel"><h3>Änderungen seit dem Aushang</h3>${ch.length?`<ul class="chg">${ch.map(c=>`<li>${esc(chgText(c))}${c.at?` <small>· ${new Date(c.at).toLocaleDateString("de-AT")}</small>`:""}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">Noch keine Änderungen.</p>`}</section>`;
   h+=`<section class="panel"><h3>Abkürzungen</h3><div class="legend">${Object.entries(CODES).filter(([k])=>k!=="?"&&(!["K","KA"].includes(k)||Object.values(plans).some(q=>q.people.some(x=>x.days.includes(k))))).map(([k,v2])=>`<span style="--gc:${col(k)}"><b>${k}</b> ${v2===k?"":esc(v2.replace(/^Dienst /,""))}</span>`).join("")}</div></section>`;
-  v.innerHTML=h;const tw=v.querySelector(".tw"),tc=tw.querySelector("th.td");if(tc)tw.scrollLeft=Math.max(0,tc.offsetLeft-150);
+  v.innerHTML=h;const tw=v.querySelector(".tw"),tc=tw.querySelector("th.td");if(tc){const nmw=tw.querySelector("thead .nm").offsetWidth;tw.scrollLeft=Math.max(0,tc.offsetLeft-nmw-tc.offsetWidth)}
   const flt=()=>{const q=teamQ.trim().toLowerCase();tw.querySelectorAll("tbody tr").forEach(r=>r.hidden=!!q&&!r.dataset.n.includes(q))};
   $("tq").oninput=e=>{teamQ=e.target.value;flt()};flt();
 }
@@ -420,12 +435,13 @@ $("sheet").addEventListener("submit",async e=>{e.preventDefault();const pw=$("pw
   btn.disabled=false;btn.textContent="Anmelden"});
 
 /* ---------- Navigation ---------- */
-function render(){renderTop();if(mode==="food")return renderFood();if(mode==="team")return renderTeam();if(mode==="month")return renderMonth();renderDay()}
+function render(){renderTop();{const tb=$("todayB"),has=!!plans[todayKey];tb.hidden=!has||mode==="food"||(month===todayKey&&(mode!=="day"||day===now.getDate()))}if(mode==="food")return renderFood();if(mode==="team")return renderTeam();if(mode==="month")return renderMonth();renderDay()}
 const go=m=>{mode=m;ls.set("bp-mode",m);render();scrollTo({top:0})};
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-mode]");if(b)go(b.dataset.mode)});
 $("month").onchange=e=>{month=e.target.value;day=null;render()};
+$("todayB").onclick=()=>{const same=month===todayKey;month=todayKey;if(same&&mode==="day")setDay(now.getDate());else{day=now.getDate();render()}scrollTo({top:0,behavior:"smooth"})};
 $("view").addEventListener("click",e=>{const t=e.target;
-  const sd=t.closest(".day[data-d]");if(sd){day=+sd.dataset.d;render();return}
+  const sd=t.closest(".day[data-d]");if(sd){setDay(+sd.dataset.d);return}
   const fd=t.closest(".day[data-fk]");if(fd){foodDay=fd.dataset.fk;renderFood();return}
   const cd=t.closest(".cd,.tc");if(cd){day=+cd.dataset.d;go("day");return}
   if(t.closest("#pickMe")){openSheet();return}
@@ -436,8 +452,8 @@ let tx=null,ty=null;
 $("view").addEventListener("touchstart",e=>{if(mode!=="day"||e.target.closest(".strip"))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 $("view").addEventListener("touchend",e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
   if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;const n=dim(month);
-  if(dx<0&&day<n)day++;else if(dx>0&&day>1)day--;else return;render()},{passive:true});
-document.addEventListener("keydown",e=>{if(mode!=="day"||e.target.closest("select,input,dialog"))return;const n=month&&dim(month);if(!n)return;if(e.key==="ArrowRight"&&day<n){day++;render()}if(e.key==="ArrowLeft"&&day>1){day--;render()}});
+  if(dx<0&&day<n)setDay(day+1);else if(dx>0&&day>1)setDay(day-1)},{passive:true});
+document.addEventListener("keydown",e=>{if(mode!=="day"||e.target.closest("select,input,dialog"))return;const n=month&&dim(month);if(!n)return;if(e.key==="ArrowRight"&&day<n)setDay(day+1);if(e.key==="ArrowLeft"&&day>1)setDay(day-1)});
 
 /* ---------- Start ---------- */
 function use(d){data=d;role=d.role||"demo";plans=d.plans||{};const ks=Object.keys(plans).sort();month=ks.includes(todayKey)?todayKey:ks[ks.length-1]||null;day=null;monthWho=null;render()}

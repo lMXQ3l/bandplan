@@ -224,7 +224,7 @@ async function decrypt(f,raw){const k=await crypto.subtle.importKey("raw",raw,"A
 const getJSON=async u=>{const r=await fetch(u,{cache:"no-cache"});if(!r.ok)throw new Error(u+" "+r.status);return r.json()};
 async function tryFile(file,pw,raw){const f=await getJSON(file);raw=raw||await derive(pw,f);const d=await decrypt(f,raw);return {d,raw}}
 async function login(pw){
-  for(const file of ["chef.enc.json","team.enc.json"]){
+  for(const file of ["team.enc.json"]){
     try{const {d,raw}=await tryFile(file,pw);ls.set("bp-key",JSON.stringify({file,k:ub64(raw)}));return d}catch(e){if(!(e instanceof DOMException))throw e}
   }
   return null}

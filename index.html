@@ -149,6 +149,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 .sh .btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .sh .box{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--mut)}
 .sh .box b{color:var(--ink)}
+.sh .lnk{display:block;margin:2px auto 0;background:none;border:none;color:#d14343;font-weight:600;font-size:15px;padding:10px 16px}
+.sh .box b{color:var(--ink)}
 .sh .err{color:var(--red);font-size:14px;margin-top:6px}
 .sh .row2{display:flex;gap:8px}.sh .row2>*{flex:1}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut)}
@@ -182,6 +184,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
   <div id="authBox"></div>
   <div class="box" id="info"></div>
   <button class="btn sec" id="shClose">Fertig</button>
+  <div id="outBox"></div>
 </div></dialog>
 
 <script>
@@ -366,12 +369,17 @@ function renderFood(){const v=$("view");
 function renderSheet(){
   const names=allNames(),me=getMe();
   $("who").innerHTML=nameOpts(names.includes(me)||me===BOSS()?names:names,me,`<option value="">Name wählen …</option>`);
-  const ab=$("authBox");
-  if(role==="demo")ab.innerHTML=`<form id="loginF"><label for="pw">Team-Passwort</label><div class="row2"><input id="pw" type="password" autocomplete="current-password" enterkeyhint="go" required><button class="btn" style="flex:0 0 auto;width:auto">Anmelden</button></div><div class="err" id="pwErr" hidden></div></form>`;
-  else ab.innerHTML=`<div class="box">Angemeldet als <b>${role==="chef"?"Chef":"Team"}</b>. Der Plan ist verschlüsselt und nur mit Passwort lesbar.</div><button class="btn sec" id="logout" style="margin-top:8px">Abmelden</button>`;
-  const p=plans[month];
-  $("info").innerHTML=role==="demo"?"Du siehst <b>erfundene Beispieldaten</b>. Echte Namen erscheinen erst nach der Anmeldung."
-    :`<b>Stand:</b> ${p?esc(((p.source||"").match(/Stand (\d\d\.\d\d\.\d{4})/)||[])[1]?"Plan vom "+(p.source.match(/Stand (\d\d\.\d\d\.\d{4})/)[1]):mLabel(month)):"–"}${p&&p.savedAt?` · aktualisiert ${new Date(p.savedAt).toLocaleDateString("de-AT")}`:""}<br>${role==="team"?"Krankenstände werden nur als „abwesend“ angezeigt.":"Chef-Ansicht: mit Krankenstand und Kur."}<br>Dein Name bleibt nur auf diesem Handy gespeichert.`;
+  const ab=$("authBox"),ob=$("outBox"),cl=$("shClose");
+  const p=plans[month],st=p&&((p.source||"").match(/Stand (\d\d\.\d\d\.\d{4})/)||[])[1];
+  if(role==="demo"){
+    ab.innerHTML=`<form id="loginF"><label for="pw">Passwort</label><div class="row2"><input id="pw" type="password" autocomplete="current-password" enterkeyhint="go" required><button class="btn" style="flex:0 0 auto;width:auto">Anmelden</button></div><div class="err" id="pwErr" hidden></div></form>`;
+    ab.hidden=false;ob.innerHTML="";cl.className="btn sec";
+    $("info").innerHTML="Du siehst <b>erfundene Beispieldaten</b>. Echte Namen erscheinen erst nach der Anmeldung.";
+  }else{
+    ab.innerHTML="";ab.hidden=true;cl.className="btn";
+    ob.innerHTML=`<button class="lnk" id="logout">Abmelden</button>`;
+    $("info").innerHTML=`<b>✓ Angemeldet</b><br>${p?(st?"Plan vom "+esc(st):esc(mLabel(month))):"–"}${p&&p.savedAt?` · aktualisiert ${new Date(p.savedAt).toLocaleDateString("de-AT")}`:""}<br>Dein Name bleibt nur auf diesem Handy.`;
+  }
 }
 function openSheet(){renderSheet();$("sheet").showModal()}
 $("av").onclick=openSheet;$("demoLogin").onclick=()=>{openSheet();setTimeout(()=>{const pw=$("pw");if(pw)pw.focus()},50)};

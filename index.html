@@ -68,7 +68,7 @@ h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1
 .me .big{flex:0 0 auto;min-width:76px;border-radius:14px;display:grid;place-items:center;padding:8px 10px;background:color-mix(in srgb,var(--gc) 16%,var(--bg));color:var(--gc);text-align:center}
 .me .big b{font-size:26px;font-weight:800;line-height:1}.me .big small{display:block;font-size:12px;font-weight:600;margin-top:3px}
 .me .txt{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px}
-.me .who{font-size:13px;color:var(--mut)}.me .what{font-size:18px;font-weight:700;line-height:1.2}
+.me .who{font-size:17px;font-weight:800;color:var(--ink);line-height:1.15}.me .what{font-size:16px;font-weight:600;line-height:1.2;color:var(--mut)}
 .me .next{display:flex;gap:6px;flex-wrap:wrap}
 .me .next span{font-size:12px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--mut)}.me .next span b{color:var(--gc);font-weight:700}
 .pick{width:100%;border:1.5px dashed var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--bg));color:var(--blue);border-radius:16px;padding:14px;font-weight:700;margin:0 0 12px;text-align:left}
@@ -202,7 +202,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 <main>
   <div class="demo" id="demo" hidden><span><b>Beispieldaten</b> mit erfundenen Namen</span><button id="demoLogin">Anmelden</button></div>
   <div id="view"><p class="empty">Lädt …</p></div>
-  <button class="todayb" id="todayB" hidden>↩ Heute</button>
+  <button class="todayb" id="todayB" hidden>↩︎ Heute</button>
 </main>
 
 <nav class="tabs" aria-label="Ansicht"><div class="in">
@@ -320,9 +320,7 @@ function meCard(p){
   const c=eff(day),isT=month===todayKey&&day===now.getDate();
   const TIME={I9a:"7:00–15:20"};const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`Dienst ${c}${TIME[c]?" · "+TIME[c]:""}`;
   const next=[];for(let i=1;i<=3&&day+i<=dim(month);i++){const cc=eff(day+i),t=dt(month,day+i);next.push(`<span style="--gc:${cc?col(cc):"var(--mut)"}">${i===1?"Morgen":WD[t.getDay()]} <b>${esc(cc||"frei")}</b></span>`)}
-  let wl="";if(c&&!OFF.includes(c)&&c!=="?"){const mates=p.people.filter(x=>x.name!==me&&(x.days[day-1]||"").trim()===c).map(x=>x.name.split(",")[0].trim()).sort((a,b)=>a.localeCompare(b,"de"));
-    if(mates.length)wl=`<div class="with">Mit dir: <b>${mates.slice(0,3).map(esc).join(", ")}</b>${mates.length>3?` +${mates.length-3}`:""}</div>`}
-  return `<div class="me" style="--gc:${c?col(c):"var(--mut)"}"><div class="big"><b>${esc(c||"frei")}</b><small>${isT?"heute":`${WD[dt(month,day).getDay()]} ${day}.`}</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${esc(what)}</span>${next.length?`<div class="next">${next.join("")}</div>`:""}${wl}</div></div>`}
+  return `<div class="me" style="--gc:${c?col(c):"var(--mut)"}"><div class="big"><b>${esc(c||"frei")}</b><small>${isT?"heute":`${WD[dt(month,day).getDay()]} ${day}.`}</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${esc(what)}</span></div></div>`}
 function renderDay(){
   const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
   const n=dim(month);if(!day||day>n)day=month===todayKey?now.getDate():1;
@@ -455,7 +453,8 @@ $("sheet").addEventListener("submit",async e=>{e.preventDefault();const pw=$("pw
   btn.disabled=false;btn.textContent="Anmelden"});
 
 /* ---------- Navigation ---------- */
-function render(){renderTop();{const tb=$("todayB"),has=!!plans[todayKey];tb.hidden=!has||mode==="food"||(month===todayKey&&(mode!=="day"||day===now.getDate()))}if(mode==="food")return renderFood();if(mode==="team")return renderTeam();if(mode==="month")return renderMonth();renderDay()}
+function render(){renderTop();if(mode==="food")renderFood();else if(mode==="team")renderTeam();else if(mode==="month")renderMonth();else renderDay();
+  const tb=$("todayB");tb.hidden=!plans[todayKey]||mode==="food"||(month===todayKey&&(mode!=="day"||day===now.getDate()))}
 const go=m=>{mode=m;ls.set("bp-mode",m);render();scrollTo({top:0})};
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-mode]");if(b)go(b.dataset.mode)});
 $("month").onchange=e=>{month=e.target.value;day=null;render()};

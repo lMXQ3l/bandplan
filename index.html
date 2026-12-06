@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BandPlan</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Dienstplan und Speiseplan für das Team">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BandPlan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1419" media="(prefers-color-scheme: dark)">
+<style>
+@font-face{font-family:Archivo;font-weight:400;font-display:swap;src:url(fonts/archivo-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(fonts/archivo-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(fonts/archivo-latin-800-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1419);--ink:light-dark(#111820,#eef2f5);--mut:light-dark(#5b6670,#9aa6b0);--line:light-dark(#dde3e8,#26313a);--card:light-dark(#f4f7f9,#17202a);--bar:light-dark(rgba(255,255,255,.92),rgba(15,20,25,.92));
+--green:light-dark(#178a4c,#3fc57e);--blue:light-dark(#1d5fd1,#6b9cff);--red:light-dark(#c0392b,#ff7a6b);
+--c-I9a:light-dark(#1d5fd1,#6b9cff);--c-I6:light-dark(#6a3fd1,#a98bff);--c-LD:light-dark(#d26a12,#ffa257);--c-A2:light-dark(#0f8a8a,#45cccc);--c-C2:light-dark(#2f7d3a,#6fd07f);--c-I2:light-dark(#3f6fb0,#8fb4ff);
+--c-U:light-dark(#178a4c,#3fc57e);--c-AB:light-dark(#5b6670,#9aa6b0);--c-K:light-dark(#8a7a12,#d6c247);--c-KA:light-dark(#178a4c,#3fc57e);--c-ZA:light-dark(#178a4c,#3fc57e);--c-ZK:light-dark(#8a7a12,#d6c247);--c-FW:light-dark(#d1307a,#ff7ab4);--c-x:light-dark(#5b6670,#9aa6b0);
+--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);--gut:max(16px,env(safe-area-inset-left,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,-apple-system,sans-serif;overflow-x:clip;overscroll-behavior-y:none}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--bar);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line);padding:calc(var(--safe-t) + 8px) var(--gut) 8px}
+.top .row{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.02em;margin-right:auto;display:flex;align-items:center;gap:8px}
+.pill{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--c-LD) 18%,transparent);color:var(--c-LD)}
+.pill.chef{background:color-mix(in srgb,var(--c-I6) 18%,transparent);color:var(--c-I6)}
+.msel{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 30px 7px 13px;font-size:15px;font-weight:600;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;max-width:150px}
+.av{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:none;background:var(--ink);color:var(--bg);font-weight:800;font-size:15px;display:grid;place-items:center}
+.av.none{background:var(--card);color:var(--mut);border:1px dashed var(--mut)}
+/* layout */
+main{max-width:760px;margin:0 auto;padding:12px var(--gut) calc(92px + var(--safe-b))}
+.demo{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--c-LD) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--c-LD) 35%,var(--bg));border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.demo span{flex:1}.demo button{border:none;background:var(--c-LD);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px;font-size:14px}
+h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:14px 0 12px}
+.count{font-size:14px;color:var(--mut);text-align:right;white-space:nowrap}.count b{display:block;font-size:24px;line-height:1;color:var(--ink)}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.empty{padding:40px 4px;color:var(--mut);text-align:center}
+/* bottom tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bar);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);padding:6px var(--gut) calc(6px + var(--safe-b));display:flex;justify-content:center}
+.tabs .in{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:520px}
+.tabs button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:12px;color:var(--mut);font-size:12px;font-weight:600;min-height:52px}
+.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current=page]{color:var(--blue)}
+.tabs button[aria-current=page] svg{stroke-width:2.4}
+/* me card */
+.me{display:flex;align-items:stretch;gap:12px;border-radius:18px;padding:14px;margin:0 0 12px;background:var(--card);border:1px solid var(--line)}
+.me .big{flex:0 0 auto;min-width:76px;border-radius:14px;display:grid;place-items:center;padding:8px 10px;background:color-mix(in srgb,var(--gc) 16%,var(--bg));color:var(--gc);text-align:center}
+.me .big b{font-size:26px;font-weight:800;line-height:1}.me .big small{display:block;font-size:12px;font-weight:600;margin-top:3px}
+.me .txt{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.me .who{font-size:13px;color:var(--mut)}.me .what{font-size:18px;font-weight:700;line-height:1.2}
+.me .next{display:flex;gap:6px;flex-wrap:wrap}
+.me .next span{font-size:12px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--mut)}.me .next span b{color:var(--gc);font-weight:700}
+.pick{width:100%;border:1.5px dashed var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--bg));color:var(--blue);border-radius:16px;padding:14px;font-weight:700;margin:0 0 12px;text-align:left}
+/* day strip */
+.strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 0 10px;scrollbar-width:none;margin:0 calc(-1*var(--gut));padding-inline:var(--gut);scroll-padding-inline:var(--gut)}
+.strip::-webkit-scrollbar{display:none}
+.day{flex:0 0 50px;scroll-snap-align:center;display:grid;place-items:center;gap:1px;padding:7px 0;border-radius:14px;border:1px solid var(--line);background:var(--bg);min-height:62px}
+.day span{font-size:12px;color:var(--mut)}.day b{font-size:19px;font-weight:800;line-height:1}.day i{font-style:normal;font-size:11px;font-weight:700;color:var(--gc,var(--green));min-height:14px}
+.day.we{background:var(--card)}
+.day.today span{color:var(--green);font-weight:700}
+.day.sel{background:var(--ink);border-color:var(--ink);color:var(--bg)}.day.sel span,.day.sel i{color:var(--bg)}
+/* board */
+.board{display:grid;gap:10px}
+.grp{background:var(--card);border-radius:16px;padding:12px 14px;border-left:5px solid var(--gc)}
+.grp h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.grp h3 em{font-style:normal;color:var(--mut);font-weight:600}
+.grp.slim{display:flex;align-items:center;gap:12px;padding:9px 14px}.grp.slim h3{margin:0}.grp.slim h3 em{display:none}
+.grp.off{opacity:.92}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px 6px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:15px;min-height:36px}
+.chip::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--gc);flex:0 0 auto}
+.chip small{color:var(--mut);font-size:12px}
+.chip.mine{border:2px solid var(--blue);font-weight:700}
+.chip .sx{color:var(--blue);font-weight:800}
+.off .chip::before{opacity:.5}
+.swl{font-size:14px;color:var(--mut);margin:12px 0 0}
+/* month */
+.mwho{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.mwho select{flex:1;appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:12px;padding:10px 34px 10px 12px;background:linear-gradient(45deg,transparent 50%,var(--mut) 50%) calc(100% - 19px) 52%/5px 5px no-repeat,linear-gradient(135deg,var(--mut) 50%,transparent 50%) calc(100% - 14px) 52%/5px 5px no-repeat,var(--bg);font-size:16px}
+.mwho button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.mstat{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.mstat span{font-size:13px;padding:5px 10px;border-radius:99px;background:var(--card);color:var(--mut)}.mstat b{color:var(--ink);font-size:15px;margin-right:2px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{font-size:12px;color:var(--mut);text-align:center;padding:2px 0}
+.cd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:4px 1px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.cd .dn{font-size:12px;color:var(--mut)}.cd b{font-size:14px;font-weight:800;color:var(--gc)}
+.cd.work{background:color-mix(in srgb,var(--gc) 16%,var(--bg));border-color:color-mix(in srgb,var(--gc) 40%,var(--bg))}
+.cd.off{background:var(--card)}.cd.free b{color:var(--mut);font-weight:500;font-size:12px}
+.cd.today{outline:2.5px solid var(--green);outline-offset:1px}
+.cd.cov{opacity:.6;border-style:dashed}
+/* team */
+.tw{overflow:auto;max-height:calc(100dvh - 240px);border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch;margin:0 calc(-1*var(--gut) + 6px)}
+.team{border-collapse:separate;border-spacing:0;font-size:13px}
+.team th,.team td{border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding:0;text-align:center}
+.team thead th{position:sticky;top:0;z-index:2;background:var(--bg);font-weight:600;line-height:1.15;padding:4px 0;min-width:38px;color:var(--mut)}
+.team thead th b{display:block;color:var(--ink);font-size:14px}
+.team .nm{position:sticky;left:0;z-index:1;background:var(--bg);text-align:left;padding:2px 8px;min-width:118px;max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:none}
+.team .nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.team .nm small{display:block;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.team thead .nm{z-index:3}
+.team .we{background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
+.team .wk{border-left:2px solid color-mix(in srgb,var(--ink) 35%,var(--bg))}
+.team td.cov{opacity:.55}.team th.hol b{color:var(--red)}
+.team td.work{background:color-mix(in srgb,var(--gc) 22%,var(--bg));color:var(--gc);font-weight:700}
+.team td.off{background:color-mix(in srgb,var(--gc) 13%,var(--bg));color:var(--gc);font-weight:600}
+.team td.td,.team th.td{box-shadow:inset 2px 0 0 var(--green),inset -2px 0 0 var(--green)}
+.team td button{all:unset;box-sizing:border-box;display:block;width:100%;min-width:38px;height:34px;line-height:34px;cursor:pointer}
+.team tr.mine .nm{color:var(--blue);font-weight:700}.team tr.mine td{border-bottom:2px solid var(--blue)}
+.team tfoot td,.team tfoot th{position:sticky;bottom:0;background:var(--card);font-weight:700;font-size:12px;padding:6px 0}
+.team .sxc{position:relative}.team .sxc::after{content:"↔";position:absolute;top:1px;right:2px;font-size:9px;color:var(--blue)}
+.panel{background:var(--card);border-radius:16px;padding:14px;margin-top:16px}.panel h3{margin:0 0 6px;font-size:16px}
+.chg{list-style:none;padding:0;margin:6px 0 0;font-size:14px}.chg li{padding:7px 0;border-bottom:1px solid var(--line)}.chg li:last-child{border:none}.chg small{color:var(--mut)}
+/* food */
+.fhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 0 10px}
+.fhead h3{margin:0;font-size:19px}.fhead em{font-style:normal;font-size:12px;font-weight:700;color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,transparent);padding:3px 9px;border-radius:99px}
+.fcards{display:grid;gap:10px}
+.fcard{background:var(--card);border-radius:16px;padding:12px 14px 13px;border-left:5px solid var(--fc)}
+.fcard .lab{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--fc);margin-bottom:5px}
+.fcard .lab i{font-style:normal;font-size:16px}
+.fcard .tag{margin-left:auto;font-size:11px;letter-spacing:0;text-transform:none;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.fcard .main{font-size:17px;font-weight:700;line-height:1.3}
+.fcard .side{font-size:15px;color:var(--mut);line-height:1.4;margin-top:2px}
+.fcard .alt{border-top:1px dashed var(--line);margin-top:8px;padding-top:7px}.fcard .alt small{display:block;font-size:12px;color:var(--mut)}
+.fcard sup{font-size:10px;color:var(--mut);font-weight:400;margin-left:2px}
+.fnone{background:var(--card);border-radius:16px;padding:24px;color:var(--mut);text-align:center}
+/* sheet */
+dialog.sheet{border:none;padding:0;margin:auto auto 0;width:100%;max-width:560px;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink);max-height:92dvh}
+dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
+.sh{padding:10px var(--gut) calc(18px + var(--safe-b));display:grid;gap:14px}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 2px}
+.sh h3{margin:0;font-size:20px}
+.sh label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.sh select,.sh input{width:100%;appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);font-size:16px}
+.sh .btn{border:none;border-radius:12px;padding:13px 16px;font-weight:700;font-size:16px;background:var(--ink);color:var(--bg);width:100%}
+.sh .btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.sh .box{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--mut)}
+.sh .box b{color:var(--ink)}
+.sh .err{color:var(--red);font-size:14px;margin-top:6px}
+.sh .row2{display:flex;gap:8px}.sh .row2>*{flex:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gc);margin-right:5px}
+@media (min-width:700px){.board{grid-template-columns:1fr 1fr}.grp.slim{grid-column:1/-1}.fcards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="row">
+  <div class="brand">BandPlan <span class="pill" id="pill" hidden></span></div>
+  <select class="msel" id="month" aria-label="Monat"></select>
+  <button class="av none" id="av" aria-label="Mein Profil">?</button>
+</div></header>
+
+<main>
+  <div class="demo" id="demo" hidden><span><b>Beispieldaten</b> mit erfundenen Namen</span><button id="demoLogin">Anmelden</button></div>
+  <div id="view"><p class="empty">Lädt …</p></div>
+</main>
+
+<nav class="tabs" aria-label="Ansicht"><div class="in">
+  <button data-mode="day"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8 14h3v3H8z"/></svg>Tag</button>
+  <button data-mode="month"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M7.5 13h.01M12 13h.01M16.5 13h.01M7.5 17h.01M12 17h.01M16.5 17h.01"/></svg>Monat</button>
+  <button data-mode="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.7.1 4.6 1.8 5.4 4.6"/></svg>Team</button>
+  <button data-mode="food"><svg viewBox="0 0 24 24"><path d="M7 2v9a2 2 0 0 1-4 0V2M5 11v11M5 2v5"/><path d="M19 22V2c-2.8 1.6-4 4.6-4 8v4h4"/></svg>Essen</button>
+</div></nav>
+
+<dialog class="sheet" id="sheet" aria-labelledby="shTitle"><div class="sh">
+  <div class="grab"></div>
+  <h3 id="shTitle">Mein BandPlan</h3>
+  <div><label for="who">Ich bin</label><select id="who"></select></div>
+  <div id="authBox"></div>
+  <div class="box" id="info"></div>
+  <button class="btn sec" id="shClose">Fertig</button>
+</div></dialog>
+
+<script>
+"use strict";
+{
+const CODES={I9a:"Dienst I9a",I6:"Dienst I6",LD:"Dienst LD",A2:"Sonderdienst A2",C2:"Sonderdienst C2",I2:"Dienst I2 (4 Std.)",U:"Urlaub",AB:"abwesend",K:"Krankenstand",KA:"Kur",ZA:"Zeitausgleich",ZK:"Zeitkonto",FW:"Freiwunsch","?":"nicht lesbar"};
+const OFF=["U","AB","K","KA","ZA","ZK","FW"],SICK=["K","KA","AB"];
+const ABW={U:"Urlaub",AB:"abwesend",K:"Krank",KA:"Kur",ZA:"Zeitausgleich",ZK:"Zeitkonto",FW:"Freiwunsch","?":"nicht lesbar"};
+const WD=["So","Mo","Di","Mi","Do","Fr","Sa"],WDL=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col=c=>CODES[c]?`var(--c-${c==="?"?"x":c})`:"var(--c-x)";
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const now=new Date(),pad=n=>String(n).padStart(2,"0");
+const todayKey=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+const dk=(m,d)=>`${m}-${pad(d)}`,todayStr=dk(todayKey,now.getDate());
+const dim=m=>{const[y,mo]=m.split("-").map(Number);return new Date(y,mo,0).getDate()};
+const dt=(m,d)=>{const[y,mo]=m.split("-").map(Number);return new Date(y,mo-1,d)};
+const mLabel=m=>{const[y,mo]=m.split("-").map(Number);return `${MON[mo-1]} ${y}`};
+const short=n=>String(n).split(",").reverse().join(" ").trim();
+const inD=(v,k)=>[].concat(v).includes(k);
+const pDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||"");return m?{m:`${m[1]}-${m[2]}`,d:+m[3]}:null};
+
+/* ---------- state ---------- */
+let data=null,plans={},role="demo",month=null,day=null,monthWho=null,food=null,foodDay=null;
+let mode=["day","month","team","food"].includes(ls.get("bp-mode"))?ls.get("bp-mode"):"day";
+const meKey=()=>"bp-me-"+role;  // demo und echter Plan merken sich den Namen getrennt
+const getMe=()=>ls.get(meKey())||"";
+const setMe=n=>ls.set(meKey(),n||null);
+const BOSS=()=>data&&data.boss||"";
+
+/* ---------- Verschlüsselung (PBKDF2 + AES-GCM, WebCrypto) ---------- */
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const ub64=u=>btoa(String.fromCharCode(...u));
+async function derive(pw,f){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:b64(f.salt),iterations:f.iter},base,256))}
+async function decrypt(f,raw){const k=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(f.iv)},k,b64(f.ct))))}
+const getJSON=async u=>{const r=await fetch(u,{cache:"no-cache"});if(!r.ok)throw new Error(u+" "+r.status);return r.json()};
+async function tryFile(file,pw,raw){const f=await getJSON(file);raw=raw||await derive(pw,f);const d=await decrypt(f,raw);return {d,raw}}
+async function login(pw){
+  for(const file of ["chef.enc.json","team.enc.json"]){
+    try{const {d,raw}=await tryFile(file,pw);ls.set("bp-key",JSON.stringify({file,k:ub64(raw)}));return d}catch(e){if(!(e instanceof DOMException))throw e}
+  }
+  return null}
+async function restore(){const s=ls.get("bp-key");if(!s)return null;
+  try{const {file,k}=JSON.parse(s);return (await tryFile(file,null,b64(k))).d}catch(e){if(e instanceof DOMException)ls.set("bp-key",null);return null}}
+function logout(){ls.set("bp-key",null);location.reload()}
+
+/* ---------- Feiertage Österreich ---------- */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+const HOLC={};
+function holiday(t){const y=t.getFullYear();if(!HOLC[y]){const H={};const add=(mo,d,n)=>{H[`${mo}-${d}`]=n};
+  [[1,1,"Neujahr"],[1,6,"Hl. Drei Könige"],[5,1,"Staatsfeiertag"],[8,15,"Mariä Himmelfahrt"],[10,26,"Nationalfeiertag"],[11,1,"Allerheiligen"],[12,8,"Mariä Empfängnis"],[12,25,"Christtag"],[12,26,"Stefanitag"]].forEach(x=>add(...x));
+  const E=easter(y);[[1,"Ostermontag"],[39,"Christi Himmelfahrt"],[50,"Pfingstmontag"],[60,"Fronleichnam"]].forEach(([o,n])=>{const t2=new Date(E);t2.setDate(t2.getDate()+o);add(t2.getMonth()+1,t2.getDate(),n)});HOLC[y]=H}
+  return HOLC[y][`${t.getMonth()+1}-${t.getDate()}`]||""}
+
+/* ---------- Planlogik ---------- */
+const bossExtra=(m,d,p)=>{if(!BOSS())return false;const t=dt(m,d),w=t.getDay();return w>=1&&w<=5&&!holiday(t)&&!p.people.some(x=>(x.days[d-1]||"").trim()==="I6")};
+function codeAt(name,t){const p=plans[`${t.getFullYear()}-${pad(t.getMonth()+1)}`];if(!p)return null;const x=p.people.find(q=>q.name===name);if(!x)return null;return (x.days[t.getDate()-1]||"").trim()}
+// Krank/abwesend über Wochenende/Feiertag: Lücke neben bzw. zwischen gleichen Einträgen zählt nicht als frei
+function sickCover(name,m,d){const t0=dt(m,d);const isWH=t=>{const w=t.getDay();return w===0||w===6||!!holiday(t)};
+  const walk=(dir,onlyWH)=>{for(let i=1;i<=6;i++){const t=new Date(t0);t.setDate(t.getDate()+dir*i);const c=codeAt(name,t);if(c===null)return null;if(c)return c;if(onlyWH&&!isWH(t))return null}return null};
+  if(isWH(t0)){for(const dir of[-1,1]){const c=walk(dir,true);if(c&&SICK.includes(c))return c}}
+  const a=walk(-1,false),b=walk(1,false);if(a&&a===b&&SICK.includes(a))return a;return null}
+function swapsOn(m,d){const k=dk(m,d);const out=[];Object.values(plans).forEach(p=>(p.changes||[]).forEach(c=>{if(c.type==="tausch"&&(inD(c.d1,k)||inD(c.d2,k))&&!out.includes(c))out.push(c)}));return out}
+const allNames=()=>{const s=new Set();Object.values(plans).forEach(p=>p.people.forEach(x=>s.add(x.name)));return [...s].sort((a,b)=>a.localeCompare(b,"de"))};
+function nameOpts(names,cur,first){const favs=(data&&data.favs||[]).filter(n=>names.includes(n)||n===BOSS());let done=false;
+  const o=n=>{const sl=n===cur&&!done;if(sl)done=true;return `<option value="${esc(n)}"${sl?" selected":""}>${esc(n)}</option>`};
+  return first+(favs.length?`<optgroup label="Chefs">${favs.map(o).join("")}</optgroup><optgroup label="Alle">${names.filter(n=>!favs.includes(n)).map(o).join("")}</optgroup>`:names.map(o).join(""))}
+
+/* ---------- Kopf ---------- */
+function renderTop(){
+  const ks=Object.keys(plans).sort();
+  $("month").innerHTML=ks.map(k=>`<option value="${k}"${k===month?" selected":""}>${esc(mLabel(k).replace(/ (\d{4})$/,m=>m===" "+now.getFullYear()?"":m))}</option>`).join("");
+  $("month").hidden=mode==="food"||!ks.length;
+  const me=getMe(),av=$("av");av.textContent=me?me.split(",").map(s=>s.trim()[0]||"").reverse().join("").toUpperCase():"?";av.classList.toggle("none",!me);
+  $("pill").hidden=role==="team";$("pill").textContent=role==="demo"?"Demo":"Chef";$("pill").classList.toggle("chef",role==="chef");
+  $("demo").hidden=role!=="demo";
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.mode===mode?"page":"false"));
+}
+
+/* ---------- Tag ---------- */
+function meCard(p){
+  const me=getMe();if(!me)return `<button class="pick" id="pickMe">👋 Wer bist du? <span style="font-weight:500">Tippe hier und wähle deinen Namen.</span></button>`;
+  const mp=p.people.find(x=>x.name===me);
+  if(!mp)return me===BOSS()?`<div class="me" style="--gc:var(--c-I6)"><div class="big"><b>Chef</b><small>Mo–Fr</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${bossExtra(month,day,p)?"Heute Chef vom Dienst":"Heute hat jemand anderer I6"}</span></div></div>`:"";
+  const eff=d=>{let c=(mp.days[d-1]||"").trim();if(!c){const s=sickCover(mp.name,month,d);if(s)c=s}return c};
+  const c=eff(day),isT=month===todayKey&&day===now.getDate();
+  const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`Dienst ${c}`;
+  const next=[];for(let i=1;i<=3&&day+i<=dim(month);i++){const cc=eff(day+i),t=dt(month,day+i);next.push(`<span style="--gc:${cc?col(cc):"var(--mut)"}">${i===1?"Morgen":WD[t.getDay()]} <b>${esc(cc||"frei")}</b></span>`)}
+  return `<div class="me" style="--gc:${c?col(c):"var(--mut)"}"><div class="big"><b>${esc(c||"frei")}</b><small>${isT?"heute":`${WD[dt(month,day).getDay()]} ${day}.`}</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${esc(what)}</span>${next.length?`<div class="next">${next.join("")}</div>`:""}</div></div>`}
+function renderDay(){
+  const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
+  const n=dim(month);if(!day||day>n)day=month===todayKey?now.getDate():1;
+  const me=getMe(),mp=p.people.find(x=>x.name===me);
+  let strip="";for(let d=1;d<=n;d++){const t=dt(month,d),w=t.getDay(),c=mp?(mp.days[d-1]||"").trim():"",isT=month===todayKey&&d===now.getDate();
+    strip+=`<button class="day${d===day?" sel":""}${isT?" today":""}${w%6===0||holiday(t)?" we":""}" data-d="${d}" role="tab" aria-selected="${d===day}" style="${c?`--gc:${col(c)}`:""}"><span>${isT?"heute":WD[w]}</span><b>${d}</b><i>${c?esc(c):""}</i></button>`}
+  const groups={},sickWE=new Set();
+  p.people.forEach(x=>{let c=(x.days[day-1]||"").trim();if(!c){const s=sickCover(x.name,month,day);if(s){c=s;sickWE.add(x.name)}}if(c)(groups[c]=groups[c]||[]).push(x)});
+  if(!groups.I6&&bossExtra(month,day,p))groups.I6=[{name:BOSS(),info:"",days:[]}];
+  const ord=c=>c==="I6"?-1:(Object.keys(CODES).indexOf(c)+99)%99;
+  const work=Object.keys(groups).filter(c=>!OFF.includes(c)).sort((a,b)=>ord(a)-ord(b)),off=Object.keys(groups).filter(c=>OFF.includes(c)).sort((a,b)=>ord(a)-ord(b));
+  const nWork=work.reduce((s,c)=>s+groups[c].length,0),d=dt(month,day),hol=holiday(d);
+  const sws=swapsOn(month,day),swN=new Set(sws.flatMap(c=>[c.a,c.b]));
+  const chip=x=>`<span class="chip${x.name===me?" mine":""}">${esc(x.name)}${swN.has(x.name)?' <span class="sx" title="getauscht">↔</span>':""}${x.info?` <small>${esc(x.info)}</small>`:""}</span>`;
+  const grp=(c,cls)=>`<section class="grp ${cls}" style="--gc:${col(c)}"><h3><span>${esc(c)}${CODES[c]&&!CODES[c].split(" ").includes(c)?` · ${esc(CODES[c])}`:""}</span><em>${groups[c].length}</em></h3><div class="chips">${groups[c].slice().sort((a,b)=>a.name.localeCompare(b.name,"de")).map(chip).join("")}</div></section>`;
+  const free=p.people.filter(x=>!(x.days[day-1]||"").trim()&&!sickWE.has(x.name));
+  v.innerHTML=meCard(p)+`<div class="strip" id="strip" role="tablist" aria-label="Tage">${strip}</div>`+
+   `<div class="head"><div><h2>${WDL[d.getDay()]}, ${day}. ${MON[d.getMonth()]}</h2>${hol?`<div class="note" style="margin:4px 0 0;color:var(--red)">${esc(hol)}</div>`:""}</div><div class="count"><b>${nWork}</b>im Dienst</div></div>`+
+   `<div class="board">${work.map(c=>grp(c,c==="I6"?"slim":"")).join("")||`<p class="empty">An diesem Tag ist niemand eingetragen.</p>`}${off.map(c=>grp(c,"off")).join("")}${free.length?`<section class="grp off" style="--gc:var(--line)"><h3><span>Frei</span><em>${free.length}</em></h3><div class="chips">${free.map(chip).join("")}</div></section>`:""}</div>`+
+   (sws.length?`<p class="swl">↔ Getauscht: ${sws.map(c=>{const d1=inD(c.d1,dk(month,day));return esc(`${short(d1?c.b:c.a)} kommt für ${short(d1?c.a:c.b)}`)}).join(" · ")}</p>`:"")+
+   `<p class="note">Tipp: Nach links oder rechts wischen wechselt den Tag.</p>`;
+  const s=$("strip").querySelector(".sel");if(s)s.scrollIntoView({inline:"center",block:"nearest"});
+}
+
+/* ---------- Monat ---------- */
+function renderMonth(){
+  const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
+  const me=getMe(),sel=monthWho||me||"",mp=p.people.find(x=>x.name===sel);
+  const names=p.people.map(x=>x.name).sort((a,b)=>a.localeCompare(b,"de"));
+  let h=`<div class="head"><h2>${esc(mLabel(month))}</h2></div><div class="mwho"><select id="mWho" aria-label="Monat von">${nameOpts(names,sel,sel?"":`<option value="">Name wählen …</option>`)}</select>${monthWho&&me&&monthWho!==me?`<button id="mBack">Zu mir</button>`:""}</div>`;
+  if(!mp){v.innerHTML=h+`<p class="empty">${sel&&sel===BOSS()?`${esc(short(sel))} steht nicht im Dienstplan. Mo–Fr Chef vom Dienst, wenn niemand I6 hat.`:"Wähle einen Namen, dann siehst du den ganzen Monat."}</p>`;return}
+  const n=dim(month);let nW=0,nF=0;const ab={},eff=[];
+  for(let d=1;d<=n;d++){let c=(mp.days[d-1]||"").trim(),cov=false;if(!c){const s=sickCover(mp.name,month,d);if(s){c=s;cov=true}}eff[d]={c,cov};if(!c)nF++;else if(OFF.includes(c)||c==="?")ab[c]=(ab[c]||0)+1;else nW++}
+  h+=`<div class="mstat"><span><b>${nW}</b> Dienste</span><span><b>${nF}</b> frei</span>${Object.keys(ABW).filter(k=>ab[k]).map(k=>`<span><b>${ab[k]}</b> ${ABW[k]}</span>`).join("")}</div><div class="cal">${["Mo","Di","Mi","Do","Fr","Sa","So"].map(w=>`<div class="wd">${w}</div>`).join("")}`;
+  h+="<div></div>".repeat((dt(month,1).getDay()+6)%7);
+  for(let d=1;d<=n;d++){const {c,cov}=eff[d],isT=month===todayKey&&d===now.getDate();
+    h+=`<button class="cd ${!c?"free":OFF.includes(c)?"off":"work"}${cov?" cov":""}${isT?" today":""}" data-d="${d}" style="--gc:${c?col(c):"var(--mut)"}" aria-label="${d}. ${esc(c?(CODES[c]||c):"frei")}"><span class="dn">${d}</span><b>${c?esc(c):"frei"}</b></button>`}
+  v.innerHTML=h+`</div><p class="note">Tippe auf einen Tag, um zu sehen, wer Dienst hat.</p>`;
+}
+
+/* ---------- Team ---------- */
+function chgText(c){const nd1=v=>{const z=pDate(v);return z?`${z.d}.${z.m.slice(5)}.`:v},nd=v=>[].concat(v).map(nd1).join(", ");
+  if(c.type==="neu")return `Neu im Plan: ${c.p}${c.text?" – "+c.text:""}`;
+  if(c.type==="tausch")return `↔ Tausch ${short(c.a)} und ${short(c.b)} (${nd(c.d1)} / ${nd(c.d2)})`;
+  if(c.type==="zeitraum")return `${short(c.p)}: ${c.code?(CODES[c.code]||c.code):"frei"} ${nd(c.from)}–${nd(c.to)}`;
+  if(c.type==="tag")return `${short(c.p)}: ${nd(c.d)} ${c.from||"frei"} → ${c.to||"frei"}`;return ""}
+function renderTeam(){
+  const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
+  const n=dim(month),me=getMe(),swC=new Set();
+  Object.values(plans).forEach(q=>(q.changes||[]).forEach(c=>{if(c.type==="tausch")[].concat(c.d1,c.d2).forEach(k=>{swC.add(k+"|"+c.a);swC.add(k+"|"+c.b)})}));
+  let h=`<div class="head"><h2>${esc(mLabel(month))}</h2><div class="count">Feld antippen<br>für den Tag</div></div><div class="tw"><table class="team"><thead><tr><th class="nm">Name</th>`;
+  const cls=[];for(let d=1;d<=n;d++){const t=dt(month,d),w=t.getDay(),hol=holiday(t),isT=month===todayKey&&d===now.getDate();cls[d]=`${w%6===0||hol?"we":""}${isT?" td":""}${w===1&&d>1?" wk":""}`;h+=`<th class="${cls[d]}${hol?" hol":""}" title="${esc(hol)}">${WD[w]}<b>${d}</b></th>`}
+  h+=`</tr></thead><tbody>`;const cnt=Array(n+1).fill(0);
+  p.people.forEach(x=>{const [ln,fn]=x.name.split(",");h+=`<tr class="${x.name===me?"mine":""}"><th class="nm" title="${esc(x.name)}"><b>${esc(ln.trim())}</b><small>${esc((fn||"").trim())}${x.info?` · ${esc(x.info)}`:""}</small></th>`;
+    for(let d=1;d<=n;d++){let c=(x.days[d-1]||"").trim(),cov=false;if(!c){const s=sickCover(x.name,month,d);if(s){c=s;cov=true}}const k=(!c?"":OFF.includes(c)?"off":"work")+(cov?" cov":"");if(k==="work")cnt[d]++;
+      h+=`<td class="${cls[d]} ${k}${swC.has(dk(month,d)+"|"+x.name)?" sxc":""}" style="${c?`--gc:${col(c)}`:""}"><button class="tc" data-d="${d}" aria-label="${esc(x.name)}, ${d}.: ${esc(c?(CODES[c]||c):"frei")}">${c?esc(c):""}</button></td>`}
+    h+=`</tr>`});
+  for(let d=1;d<=n;d++)if(bossExtra(month,d,p))cnt[d]++;
+  h+=`</tbody><tfoot><tr><th class="nm">im Dienst</th>${cnt.slice(1).map((c,i)=>`<td class="${cls[i+1]}">${c}</td>`).join("")}</tr></tfoot></table></div>`;
+  if(BOSS())h+=`<p class="note">„im Dienst“ zählt Mo–Fr auch ${esc(short(BOSS()))} mit, wenn niemand I6 hat.</p>`;
+  const ch=(p.changes||[]).slice().reverse();
+  h+=`<section class="panel"><h3>Änderungen seit dem Aushang</h3>${ch.length?`<ul class="chg">${ch.map(c=>`<li>${esc(chgText(c))}${c.at?` <small>· ${new Date(c.at).toLocaleDateString("de-AT")}</small>`:""}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">Noch keine Änderungen.</p>`}</section>`;
+  h+=`<section class="panel"><h3>Abkürzungen</h3><div class="legend">${Object.entries(CODES).filter(([k])=>k!=="?"&&(role==="chef"||!["K","KA"].includes(k))).map(([k,v2])=>`<span style="--gc:${col(k)}"><b>${k}</b> ${v2===k?"":esc(v2.replace(/^Dienst /,""))}</span>`).join("")}</div></section>`;
+  v.innerHTML=h;const tw=v.querySelector(".tw"),tc=tw.querySelector("th.td");if(tc)tw.scrollLeft=Math.max(0,tc.offsetLeft-150);
+}
+
+/* ---------- Essen ---------- */
+const FCAT=[["suppe","Tagessuppe","🥣","--c-I2"],["klassiker","Klassiker","🍽","--c-LD"],["chef","Chef's Spezial","⭐","--c-I6"],["fleischlos","Bewusst fleischlos","🌱","--green"],["topf","Suppentopf","🍲","--c-A2"]];
+const dishHTML=t=>esc(t).replace(/\s*\{([^}]*)\}/g,(m,a)=>`<sup>${a.replace(/,/g,", ")}</sup>`);
+function dishSplit(t){const m=t.match(/^(.*?(?:\{[^}]*\})?)\s+((?:mit|auf|und)\s.*)$/);return m?[m[1],m[2]]:[t,""]}
+function renderFood(){const v=$("view");
+  if(!food||!food.tage){v.innerHTML=`<div class="head"><h2>Speiseplan</h2></div><p class="empty">${food===null?"Speiseplan wird geladen …":"Noch kein Speiseplan da."}</p>`;return}
+  const keys=Object.keys(food.tage).sort();let show=keys.filter(k=>k>=todayStr);if(!show.length)show=keys.slice(-7);
+  if(!foodDay||!show.includes(foodDay))foodDay=show[0];
+  const k=foodDay,f=food.tage[k],d=new Date(k+"T12:00");
+  let h=`<div class="head"><h2>Speiseplan</h2><div class="count">Personal</div></div>`;
+  h+=`<div class="strip" role="tablist" aria-label="Speiseplan-Tage">${show.map(x=>{const dd=new Date(x+"T12:00"),isT=x===todayStr;return `<button class="day${x===k?" sel":""}${isT?" today":""}${dd.getDay()%6===0?" we":""}" data-fk="${x}" role="tab" aria-selected="${x===k}"><span>${isT?"heute":WD[dd.getDay()]}</span><b>${dd.getDate()}</b><i></i></button>`}).join("")}</div>`;
+  h+=`<div class="fhead"><h3>${WDL[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}</h3>${k===todayStr?"<em>heute</em>":""}</div>`;
+  const cards=FCAT.filter(([c])=>f[c]).map(([c,l,ic,cv])=>{let body;
+    if(c==="suppe")body=f[c].split(/ oder /).map((p,i)=>i?`<div class="alt"><small>oder</small><div class="main">${dishHTML(p)}</div></div>`:`<div class="main">${dishHTML(p)}</div>`).join("");
+    else{const [m,sd]=dishSplit(f[c]);body=`<div class="main">${dishHTML(m)}</div>${sd?`<div class="side">${dishHTML(sd)}</div>`:""}`}
+    return `<article class="fcard" style="--fc:var(${cv})"><div class="lab"><i aria-hidden="true">${ic}</i>${l}${/\bvegan/i.test(f[c])?`<span class="tag">vegan</span>`:""}</div>${body}</article>`}).join("");
+  h+=cards?`<div class="fcards">${cards}</div>`:`<div class="fnone">Für diesen Tag steht nichts im Speiseplan.</div>`;
+  h+=`<p class="note">Wird jede Woche automatisch übernommen${food.aktualisiert?` · zuletzt am ${new Date(food.aktualisiert+"T12:00").toLocaleDateString("de-AT")}`:""}. Kleine Buchstaben = Allergene.</p>`;
+  v.innerHTML=h;const sb=v.querySelector(".strip .sel");if(sb)sb.scrollIntoView({inline:"center",block:"nearest"});
+}
+
+/* ---------- Profil / Anmelden ---------- */
+function renderSheet(){
+  const names=allNames(),me=getMe();
+  $("who").innerHTML=nameOpts(names.includes(me)||me===BOSS()?names:names,me,`<option value="">Name wählen …</option>`);
+  const ab=$("authBox");
+  if(role==="demo")ab.innerHTML=`<form id="loginF"><label for="pw">Team-Passwort</label><div class="row2"><input id="pw" type="password" autocomplete="current-password" enterkeyhint="go" required><button class="btn" style="flex:0 0 auto;width:auto">Anmelden</button></div><div class="err" id="pwErr" hidden></div></form>`;
+  else ab.innerHTML=`<div class="box">Angemeldet als <b>${role==="chef"?"Chef":"Team"}</b>. Der Plan ist verschlüsselt und nur mit Passwort lesbar.</div><button class="btn sec" id="logout" style="margin-top:8px">Abmelden</button>`;
+  const p=plans[month];
+  $("info").innerHTML=role==="demo"?"Du siehst <b>erfundene Beispieldaten</b>. Echte Namen erscheinen erst nach der Anmeldung."
+    :`<b>Stand:</b> ${p?esc(((p.source||"").match(/Stand (\d\d\.\d\d\.\d{4})/)||[])[1]?"Plan vom "+(p.source.match(/Stand (\d\d\.\d\d\.\d{4})/)[1]):mLabel(month)):"–"}${p&&p.savedAt?` · aktualisiert ${new Date(p.savedAt).toLocaleDateString("de-AT")}`:""}<br>${role==="team"?"Krankenstände werden nur als „abwesend“ angezeigt.":"Chef-Ansicht: mit Krankenstand und Kur."}<br>Dein Name bleibt nur auf diesem Handy gespeichert.`;
+}
+function openSheet(){renderSheet();$("sheet").showModal()}
+$("av").onclick=openSheet;$("demoLogin").onclick=()=>{openSheet();setTimeout(()=>{const pw=$("pw");if(pw)pw.focus()},50)};
+$("shClose").onclick=()=>$("sheet").close();
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))$("sheet").close()});
+$("who").onchange=e=>{setMe(e.target.value);monthWho=null;render()};
+$("sheet").addEventListener("click",e=>{if(e.target.id==="logout")logout()});
+$("sheet").addEventListener("submit",async e=>{e.preventDefault();const pw=$("pw").value,err=$("pwErr"),btn=e.target.querySelector("button");
+  btn.disabled=true;btn.textContent="…";err.hidden=true;
+  try{const d=await login(pw);if(d){use(d);$("sheet").close();if(!getMe())openSheet()}else{err.textContent="Passwort stimmt nicht.";err.hidden=false}}
+  catch(x){err.textContent="Keine Verbindung. Bitte später nochmal versuchen.";err.hidden=false}
+  btn.disabled=false;btn.textContent="Anmelden"});
+
+/* ---------- Navigation ---------- */
+function render(){renderTop();if(mode==="food")return renderFood();if(mode==="team")return renderTeam();if(mode==="month")return renderMonth();renderDay()}
+const go=m=>{mode=m;ls.set("bp-mode",m);render();scrollTo({top:0})};
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-mode]");if(b)go(b.dataset.mode)});
+$("month").onchange=e=>{month=e.target.value;day=null;render()};
+$("view").addEventListener("click",e=>{const t=e.target;
+  const sd=t.closest(".day[data-d]");if(sd){day=+sd.dataset.d;render();return}
+  const fd=t.closest(".day[data-fk]");if(fd){foodDay=fd.dataset.fk;renderFood();return}
+  const cd=t.closest(".cd,.tc");if(cd){day=+cd.dataset.d;go("day");return}
+  if(t.closest("#pickMe")){openSheet();return}
+  if(t.id==="mBack"){monthWho=null;render()}});
+$("view").addEventListener("change",e=>{if(e.target.id==="mWho"){monthWho=e.target.value===getMe()?null:e.target.value;render()}});
+// Wischen im Tag-Modus
+let tx=null,ty=null;
+$("view").addEventListener("touchstart",e=>{if(mode!=="day"||e.target.closest(".strip"))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$("view").addEventListener("touchend",e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;const n=dim(month);
+  if(dx<0&&day<n)day++;else if(dx>0&&day>1)day--;else return;render()},{passive:true});
+document.addEventListener("keydown",e=>{if(mode!=="day"||e.target.closest("select,input,dialog"))return;const n=month&&dim(month);if(!n)return;if(e.key==="ArrowRight"&&day<n){day++;render()}if(e.key==="ArrowLeft"&&day>1){day--;render()}});
+
+/* ---------- Start ---------- */
+function use(d){data=d;role=d.role||"demo";plans=d.plans||{};const ks=Object.keys(plans).sort();month=ks.includes(todayKey)?todayKey:ks[ks.length-1]||null;day=null;monthWho=null;render()}
+(async()=>{
+  let d=await restore();
+  if(!d){try{d=await getJSON("demo.json")}catch(e){$("view").innerHTML=`<p class="empty">Keine Verbindung. Bitte später nochmal öffnen.</p>`;return}}
+  use(d);
+})();
+getJSON("menu.json").then(f=>{food=f;if(mode==="food")render()}).catch(()=>{food={}});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

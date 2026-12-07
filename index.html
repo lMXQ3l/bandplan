@@ -390,7 +390,7 @@ function renderTeam(){
   const used=new Set();Object.values(plans).forEach(q=>q.people.forEach(x=>x.days.forEach(c=>{c=(c||"").trim();if(c)used.add(c)})));if(BOSS())used.add("I6");
   const LBL={I9a:"normaler Dienst · 7:00–15:20",I6:"Chef",LD:"Frühdienst",A2:"Sonderdienst",C2:"Sonderdienst",};
   teamInfo={chg:`${ch.length?`<ul class="chg">${ch.map(c=>`<li>${esc(chgText(c))}${c.at?` <small>· ${new Date(c.at).toLocaleDateString("de-AT")}</small>`:""}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">Noch keine Änderungen in diesem Monat.</p>`}`,
-    leg:`<div class="legend">${Object.keys(CODES).filter(k=>used.has(k)&&k!=="I2").map(k=>{const t=LBL[k]||CODES[k].replace(/^Dienst /,"");return `<span style="--gc:${col(k)}"><b>${esc(k)}</b>${t&&t!==k?" "+esc(t):""}</span>`}).join("")}</div>${BOSS()?`<p class="note">„im Dienst“ zählt Mo–Fr auch ${esc(short(BOSS()))} mit, wenn niemand I6 hat.</p>`:""}`};
+    leg:`<div class="legend">${Object.keys(CODES).filter(k=>used.has(k)&&k!=="I2"&&k!=="?").map(k=>{const t=LBL[k]||CODES[k].replace(/^Dienst /,"");return `<span style="--gc:${col(k)}"><b>${esc(k)}</b>${t&&t!==k?" "+esc(t):""}</span>`}).join("")}</div>${BOSS()?`<p class="note">„im Dienst“ zählt Mo–Fr auch ${esc(short(BOSS()))} mit, wenn niemand I6 hat.</p>`:""}`};
   v.innerHTML=h;const tw=v.querySelector(".tw"),tc=tw.querySelector("th.td");if(tc){const nmw=tw.querySelector("thead .nm").offsetWidth;tw.scrollLeft=Math.max(0,tc.offsetLeft-nmw-tc.offsetWidth)}
   const flt=()=>{const q=teamQ.trim().toLowerCase();tw.querySelectorAll("tbody tr").forEach(r=>r.hidden=!!q&&!r.dataset.n.includes(q))};
   $("tq").oninput=e=>{teamQ=e.target.value;flt()};flt();

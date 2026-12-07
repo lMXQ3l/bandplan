@@ -69,6 +69,10 @@ h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1
 .me .who{font-size:17px;font-weight:800;color:var(--ink);line-height:1.15}.me .what{font-size:16px;font-weight:600;line-height:1.2;color:var(--mut)}
 .me .next{display:flex;gap:6px;flex-wrap:wrap}
 .me .next span{font-size:12px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--mut)}.me .next span b{color:var(--gc);font-weight:700}
+.news{border-radius:16px;padding:12px 14px;margin:0 0 12px;background:color-mix(in srgb,var(--blue) 11%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 50%,var(--line))}
+.news .nh{display:flex;align-items:center;justify-content:space-between;gap:10px}.news .nh b{font-size:15px;color:var(--ink)}
+.news button{flex:none;border:0;border-radius:99px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;background:var(--blue);color:#fff}
+.news ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px}.news li{font-size:15px;color:var(--mut)}.news li b{color:var(--ink)}.news li s{opacity:.7}.news .mo{font-size:13px}
 .pick{width:100%;border:1.5px dashed var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--bg));color:var(--blue);border-radius:16px;padding:14px;font-weight:700;margin:0 0 12px;text-align:left}
 /* day strip */
 .strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 0 10px;scrollbar-width:none;margin:0 calc(-1*var(--gut));padding-inline:var(--gut);scroll-padding-inline:var(--gut)}
@@ -335,6 +339,21 @@ function meCard(p){
   const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`${SNAME[c]||"Dienst "+c}${TIMES[c]?" · "+TIMES[c]:""}`;
   const next=[];for(let i=1;i<=3&&day+i<=dim(month);i++){const cc=eff(day+i),t=dt(month,day+i);next.push(`<span style="--gc:${cc?col(cc):"var(--mut)"}">${i===1?"Morgen":WD[t.getDay()]} <b>${esc(cc||"frei")}</b></span>`)}
   return `<div class="me" style="--gc:${c?col(c):"var(--mut)"}"><div class="big"><b>${esc(c||"frei")}</b><small>${isT?"heute":`${WD[dt(month,day).getDay()]} ${day}.`}</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${esc(what)}</span></div></div>`}
+/* Neu seit dem letzten Besuch: eigene Dienste ab heute vergleichen */
+const seenKey=()=>"bp-seen-"+role;
+function snapMe(me){const m={};Object.keys(plans).forEach(k=>{const x=plans[k].people.find(q=>q.name===me);if(x)m[k]=x.days.map(c=>(c||"").trim())});return{name:me,m}}
+function newsCard(){
+  const me=getMe();if(!me)return "";
+  const cur=snapMe(me);let seen=null;try{seen=JSON.parse(ls.get(seenKey())||"null")}catch(e){}
+  if(!seen||seen.name!==me||!seen.m){ls.set(seenKey(),JSON.stringify(cur));return ""}
+  const items=[];
+  Object.keys(cur.m).sort().forEach(k=>{if(k<todayKey)return;const a=seen.m[k],b=cur.m[k];
+    if(!a){items.push(`Neuer Plan: <b>${MON[+k.slice(5)-1]} ${k.slice(0,4)}</b>`);return}
+    b.forEach((c,i)=>{const d=dk(k,i+1);if(d<todayStr||(a[i]||"")===c)return;
+      items.push(`${i+1}.${+k.slice(5)}.: <s>${esc(a[i]||"frei")}</s> → <b>${esc(c||"frei")}</b>`)})});
+  if(!items.length){ls.set(seenKey(),JSON.stringify(cur));return ""}
+  const more=items.length>4?`<li class="mo">+ ${items.length-4} weitere</li>`:"";
+  return `<div class="news" role="status"><div class="nh"><b>🔔 Neu seit deinem letzten Besuch</b><button id="newsOk">Gesehen</button></div><ul>${items.slice(0,4).map(x=>`<li>${x}</li>`).join("")}${more}</ul></div>`}
 function renderDay(){
   const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
   const n=dim(month);if(!day||day>n)day=month===todayKey?now.getDate():1;
@@ -352,13 +371,14 @@ function renderDay(){
   const chip=x=>`<div class="rw${x.name===me?" mine":""}"><span class="n">${nm(x.name)}${swN.has(x.name)?' <span class="sx" title="getauscht">↔</span>':""}</span>${x.info?`<small>${esc(x.info)}</small>`:""}</div>`;
   const grp=(c,cls)=>`<section class="grp ${cls}" style="--gc:${col(c)}"><h3><span>${OFF.includes(c)||!SNAME[c]?esc(CODES[c]||c):c==="I6"?esc(SNAME[c]):`${esc(c)} <span class="snm">${esc(SNAME[c])}</span>`}${TIMES[c]?`<small class="tm">${TIMES[c]}</small>`:""}</span><em>${groups[c].length}</em></h3><div class="rows">${groups[c].slice().sort((a,b)=>a.name.localeCompare(b.name,"de")).map(chip).join("")}</div></section>`;
   const free=p.people.filter(x=>!(x.days[day-1]||"").trim()&&!sickWE.has(x.name));
-  v.innerHTML=meCard(p)+`<div class="strip" id="strip" role="tablist" aria-label="Tage">${strip}</div>`+
+  v.innerHTML=newsCard()+meCard(p)+`<div class="strip" id="strip" role="tablist" aria-label="Tage">${strip}</div>`+
    `<div class="head"><div><h2>${WDL[d.getDay()]}, ${day}. ${MON[d.getMonth()]}</h2>${hol?`<div class="note" style="margin:4px 0 0;color:var(--red)">${esc(hol)}</div>`:""}</div><div class="count"><b>${nWork}</b>im Dienst</div></div>`+
    `<div class="board">${work.map(c=>grp(c,c==="I6"?"slim":"")).join("")||`<p class="empty">An diesem Tag ist niemand eingetragen.</p>`}${off.map(c=>grp(c,"off")).join("")}${free.length?`<details class="grp off" style="--gc:var(--mut)"${freeOpen?" open":""} id="freeD"><summary><h3><span>Frei</span><em>${free.length}</em></h3></summary><div class="rows">${free.slice().sort((a,b)=>a.name.localeCompare(b.name,"de")).map(chip).join("")}</div></details>`:""}</div>`+
    (sws.length?`<p class="swl">↔ Getauscht: ${sws.map(c=>{const d1=inD(c.d1,dk(month,day));return esc(`${short(d1?c.b:c.a)} kommt für ${short(d1?c.a:c.b)}`)}).join(" · ")}</p>`:"")+
    `<p class="note">Tipp: Nach links oder rechts wischen wechselt den Tag.</p>`;
   const s=$("strip").querySelector(".sel");if(s)s.scrollIntoView({inline:"center",block:"nearest"});
   const fd=$("freeD");if(fd)fd.ontoggle=()=>{freeOpen=fd.open};
+  const nb=$("newsOk");if(nb)nb.onclick=()=>{ls.set(seenKey(),JSON.stringify(snapMe(getMe())));render()};
   if(slideDir){const cl=slideDir>0?"inR":"inL";v.querySelectorAll(".head,.board").forEach(el=>el.classList.add(cl));slideDir=0}
 }
 let slideDir=0;

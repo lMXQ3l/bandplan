@@ -381,7 +381,7 @@ function renderTeam(){
   const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
   const n=dim(month),me=getMe(),swC=new Set();
   Object.values(plans).forEach(q=>(q.changes||[]).forEach(c=>{if(c.type==="tausch")[].concat(c.d1,c.d2).forEach(k=>{swC.add(k+"|"+c.a);swC.add(k+"|"+c.b)})}));
-  let h=`<div class="head"><h2>${esc(mLabel(month))}</h2></div><input class="tq" id="tq" type="search" placeholder="Name suchen …" autocomplete="off" enterkeyhint="search" value="${esc(teamQ)}"><div class="tbtns"><button id="bChg">↔ Änderungen${(p.changes||[]).length?` <b>${(p.changes||[]).length}</b>`:""}</button><button id="bLeg">Abkürzungen</button></div><div class="tw"><table class="team"><thead><tr><th class="nm">Name</th>`;
+  let h=`<div class="head"><h2>${esc(mLabel(month))}</h2></div><input class="tq" id="tq" type="search" name="bp-filter" placeholder="Name suchen …" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" enterkeyhint="search" value="${esc(teamQ)}"><p class="note" id="tqNone" hidden style="margin:-4px 0 10px">Kein Name gefunden. <button id="tqClr" style="border:none;background:none;color:var(--blue);font-weight:700;padding:0">Suche löschen</button></p><div class="tbtns"><button id="bChg">↔ Änderungen${(p.changes||[]).length?` <b>${(p.changes||[]).length}</b>`:""}</button><button id="bLeg">Abkürzungen</button></div><div class="tw"><table class="team"><thead><tr><th class="nm">Name</th>`;
   const cls=[];for(let d=1;d<=n;d++){const t=dt(month,d),w=t.getDay(),hol=holiday(t),isT=month===todayKey&&d===now.getDate();cls[d]=`${w%6===0||hol?"we":""}${isT?" td":""}${w===1&&d>1?" wk":""}`;h+=`<th class="${cls[d]}${hol?" hol":""}" title="${esc(hol)}">${WD[w]}<b>${d}</b></th>`}
   h+=`</tr></thead><tbody>`;const cnt=Array(n+1).fill(0);
   p.people.forEach(x=>{const [ln,fn]=x.name.split(",");h+=`<tr class="${x.name===me?"mine":""}" data-n="${esc(x.name.toLowerCase())}"><th class="nm" title="${esc(x.name)}"><b>${esc(ln.trim())}</b><small>${esc((fn||"").trim())}${x.info?` · ${esc(x.info)}`:""}</small></th>`;
@@ -396,8 +396,11 @@ function renderTeam(){
   teamInfo={chg:`${ch.length?`<ul class="chg">${ch.map(c=>`<li>${esc(chgText(c))}${c.at?` <small>· ${new Date(c.at).toLocaleDateString("de-AT")}</small>`:""}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">Noch keine Änderungen in diesem Monat.</p>`}`,
     leg:`<div class="legend">${Object.keys(CODES).filter(k=>used.has(k)&&k!=="I2"&&k!=="?").map(k=>{const t=LBL[k]||CODES[k].replace(/^Dienst /,"");return `<span style="--gc:${col(k)}"><b>${esc(k)}</b>${t&&t!==k?" "+esc(t):""}</span>`}).join("")}</div>${BOSS()?`<p class="note">„im Dienst“ zählt Mo–Fr auch ${esc(short(BOSS()))} mit, wenn niemand I6 hat.</p>`:""}`};
   v.innerHTML=h;const tw=v.querySelector(".tw"),tc=tw.querySelector("th.td");if(tc){const nmw=tw.querySelector("thead .nm").offsetWidth;tw.scrollLeft=Math.max(0,tc.offsetLeft-nmw-tc.offsetWidth)}
-  const flt=()=>{const q=teamQ.trim().toLowerCase();tw.querySelectorAll("tbody tr").forEach(r=>r.hidden=!!q&&!r.dataset.n.includes(q))};
+  const flt=()=>{const ws=teamQ.toLowerCase().replace(/,/g," ").split(/\s+/).filter(Boolean);let n=0;
+    tw.querySelectorAll("tbody tr").forEach(r=>{const hide=ws.length&&!ws.every(w=>r.dataset.n.includes(w));r.hidden=!!hide;if(!hide)n++});
+    $("tqNone").hidden=n>0};
   $("tq").oninput=e=>{teamQ=e.target.value;flt()};flt();
+  $("tqClr").onclick=()=>{teamQ="";$("tq").value="";flt()};
   $("bChg").onclick=()=>openInfo(`Änderungen seit dem Aushang`,teamInfo.chg);
   $("bLeg").onclick=()=>openInfo("Abkürzungen",teamInfo.leg);
 }

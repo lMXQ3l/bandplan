@@ -97,7 +97,9 @@ h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1
 .rw{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:44px;font-size:16px;border-top:1px solid var(--line)}
 .rw:first-child{border-top:none}
 .rw::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--gc);flex:0 0 auto}
-.rw .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rw .n{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25;padding:4px 0}
+.grp h3 .snm{font-weight:600;color:var(--ink);margin-left:4px}.grp h3 .tm{font-size:13px;font-weight:600;color:var(--mut);margin-left:6px;letter-spacing:0}
+.grp.slim .rw small,.grp.slim .rw.mine::after{display:none}
 .rw .n i{font-style:normal;color:var(--mut)}
 .rw small{color:var(--mut);font-size:13px;white-space:nowrap}
 .rw .sx{color:var(--blue);font-weight:800}
@@ -246,6 +248,7 @@ body.locked .top .msel,body.locked .top .av,body.locked .tabs,body.locked .top{d
 {
 const CODES={I9a:"Dienst I9a",I6:"Dienst I6",LD:"Dienst LD",A2:"Sonderdienst A2",C2:"Sonderdienst C2",I2:"Sonderdienst I2",U:"Urlaub",AB:"abwesend",K:"Krankenstand",KA:"Kur",ZA:"Zeitausgleich",ZK:"Zeitkonto",FW:"Freiwunsch","?":"nicht lesbar"};
 const OFF=["U","AB","K","KA","ZA","ZK","FW"],SICK=["K","KA","AB"];
+const SNAME={I9a:"Normaler Dienst",I6:"Chef",LD:"Frühdienst",A2:"Sonderdienst",C2:"Sonderdienst",I2:"Sonderdienst"},TIMES={I9a:"7:00–15:20",I6:"6:30–14:50",LD:"5:00–12:20"};
 const ABW={U:"Urlaub",AB:"abwesend",K:"Krank",KA:"Kur",ZA:"Zeitausgleich",ZK:"Zeitkonto",FW:"Freiwunsch","?":"nicht lesbar"};
 const WD=["So","Mo","Di","Mi","Do","Fr","Sa"],WDL=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 const MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
@@ -326,10 +329,10 @@ function meCard(p){
   const me=getMe();if(!me)return `<button class="pick" id="pickMe">👋 Wer bist du? <span style="font-weight:500">Tippe hier und wähle deinen Namen.</span></button>`;
   const mp=p.people.find(x=>x.name===me);
   const isTd=month===todayKey&&day===now.getDate();
-  if(!mp)return me===BOSS()?`<div class="me" style="--gc:var(--c-I6)"><div class="big"><b>Chef</b><small>Mo–Fr</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${bossExtra(month,day,p)?(isTd?"Heute Chef":"Chef")+" · 6:30–14:50":(()=>{const t=dt(month,day),w=t.getDay();return w===0||w===6||holiday(t)?"Frei":(isTd?"Heute hat jemand anderer I6":"Jemand anderer hat I6")})()}</span></div></div>`:"";
+  if(!mp)return me===BOSS()?`<div class="me" style="--gc:var(--c-I6)"><div class="big"><b>Chef</b><small>Mo–Fr</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${bossExtra(month,day,p)?(isTd?"Heute Chef":"Chef")+" · "+TIMES.I6:(()=>{const t=dt(month,day),w=t.getDay();return w===0||w===6||holiday(t)?"Frei":(isTd?"Heute hat jemand anderer I6":"Jemand anderer hat I6")})()}</span></div></div>`:"";
   const eff=d=>{let c=(mp.days[d-1]||"").trim();if(!c){const s=sickCover(mp.name,month,d);if(s)c=s}return c};
   const c=eff(day),isT=month===todayKey&&day===now.getDate();
-  const TIME={I9a:"7:00–15:20",I6:"6:30–14:50"};const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`Dienst ${c}${TIME[c]?" · "+TIME[c]:""}`;
+  const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`${SNAME[c]||"Dienst "+c}${TIMES[c]?" · "+TIMES[c]:""}`;
   const next=[];for(let i=1;i<=3&&day+i<=dim(month);i++){const cc=eff(day+i),t=dt(month,day+i);next.push(`<span style="--gc:${cc?col(cc):"var(--mut)"}">${i===1?"Morgen":WD[t.getDay()]} <b>${esc(cc||"frei")}</b></span>`)}
   return `<div class="me" style="--gc:${c?col(c):"var(--mut)"}"><div class="big"><b>${esc(c||"frei")}</b><small>${isT?"heute":`${WD[dt(month,day).getDay()]} ${day}.`}</small></div><div class="txt"><span class="who">${esc(short(me))}</span><span class="what">${esc(what)}</span></div></div>`}
 function renderDay(){
@@ -347,7 +350,7 @@ function renderDay(){
   const sws=swapsOn(month,day),swN=new Set(sws.flatMap(c=>[c.a,c.b]));
   const nm=n=>{const [a,b]=n.split(",");return b?`${esc(a.trim())} <i>${esc(b.trim())}</i>`:esc(n)};
   const chip=x=>`<div class="rw${x.name===me?" mine":""}"><span class="n">${nm(x.name)}${swN.has(x.name)?' <span class="sx" title="getauscht">↔</span>':""}</span>${x.info?`<small>${esc(x.info)}</small>`:""}</div>`;
-  const grp=(c,cls)=>`<section class="grp ${cls}" style="--gc:${col(c)}"><h3><span>${esc(c)}${CODES[c]&&!CODES[c].split(" ").includes(c)?` · ${esc(CODES[c])}`:""}</span><em>${groups[c].length}</em></h3><div class="rows">${groups[c].slice().sort((a,b)=>a.name.localeCompare(b.name,"de")).map(chip).join("")}</div></section>`;
+  const grp=(c,cls)=>`<section class="grp ${cls}" style="--gc:${col(c)}"><h3><span>${OFF.includes(c)||!SNAME[c]?esc(CODES[c]||c):c==="I6"?esc(SNAME[c]):`${esc(c)} <span class="snm">${esc(SNAME[c])}</span>`}${TIMES[c]?`<small class="tm">${TIMES[c]}</small>`:""}</span><em>${groups[c].length}</em></h3><div class="rows">${groups[c].slice().sort((a,b)=>a.name.localeCompare(b.name,"de")).map(chip).join("")}</div></section>`;
   const free=p.people.filter(x=>!(x.days[day-1]||"").trim()&&!sickWE.has(x.name));
   v.innerHTML=meCard(p)+`<div class="strip" id="strip" role="tablist" aria-label="Tage">${strip}</div>`+
    `<div class="head"><div><h2>${WDL[d.getDay()]}, ${day}. ${MON[d.getMonth()]}</h2>${hol?`<div class="note" style="margin:4px 0 0;color:var(--red)">${esc(hol)}</div>`:""}</div><div class="count"><b>${nWork}</b>im Dienst</div></div>`+
@@ -400,7 +403,7 @@ function renderTeam(){
   h+=`</tbody><tfoot><tr><th class="nm">im Dienst</th>${cnt.slice(1).map((c,i)=>`<td class="${cls[i+1]}">${c}</td>`).join("")}</tr></tfoot></table></div>`;
   const ch=(p.changes||[]).slice().reverse();
   const used=new Set();Object.values(plans).forEach(q=>q.people.forEach(x=>x.days.forEach(c=>{c=(c||"").trim();if(c)used.add(c)})));if(BOSS())used.add("I6");
-  const LBL={I9a:"normaler Dienst · 7:00–15:20",I6:"Chef · 6:30–14:50",LD:"Frühdienst",A2:"Sonderdienst",C2:"Sonderdienst",};
+  const LBL=Object.fromEntries(Object.keys(SNAME).map(k=>[k,SNAME[k]+(TIMES[k]?" · "+TIMES[k]:"")]));
   teamInfo={chg:`${ch.length?`<ul class="chg">${ch.map(c=>`<li>${esc(chgText(c))}${c.at?` <small>· ${new Date(c.at).toLocaleDateString("de-AT")}</small>`:""}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">Noch keine Änderungen in diesem Monat.</p>`}`,
     leg:`<div class="legend">${Object.keys(CODES).filter(k=>used.has(k)&&k!=="I2"&&k!=="?").map(k=>{const t=LBL[k]||CODES[k].replace(/^Dienst /,"");return `<span style="--gc:${col(k)}"><b>${esc(k)}</b>${t&&t!==k?" "+esc(t):""}</span>`}).join("")}</div>${BOSS()?`<p class="note">„im Dienst“ zählt Mo–Fr auch ${esc(short(BOSS()))} mit, wenn niemand I6 hat.</p>`:""}`};
   v.innerHTML=h;const tw=v.querySelector(".tw"),tc=tw.querySelector("th.td");if(tc){const nmw=tw.querySelector("thead .nm").offsetWidth;tw.scrollLeft=Math.max(0,tc.offsetLeft-nmw-tc.offsetWidth)}

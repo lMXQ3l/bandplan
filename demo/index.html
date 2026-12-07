@@ -58,6 +58,7 @@ h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bar);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);padding:6px var(--gut) calc(6px + var(--safe-b));display:flex;justify-content:center}
 .tabs .in{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:520px}
 .tabs button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:12px;color:var(--mut);font-size:12px;font-weight:600;min-height:52px}
+.tabs button.dot{position:relative}.tabs button.dot::after{content:"";position:absolute;top:5px;left:calc(50% + 7px);width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bg)}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-current=page]{color:var(--blue)}
 .tabs button[aria-current=page] svg{stroke-width:2.4}
@@ -344,16 +345,18 @@ function meCard(p){
 /* Neu seit dem letzten Besuch: eigene Dienste ab heute vergleichen */
 const seenKey=()=>"bp-seen-"+role;
 function snapMe(me){const m={};Object.keys(plans).forEach(k=>{const x=plans[k].people.find(q=>q.name===me);if(x)m[k]=x.days.map(c=>(c||"").trim())});return{name:me,m}}
-function newsCard(){
-  const me=getMe();if(!me)return "";
+function newsItems(){
+  const me=getMe();if(!me)return [];
   const cur=snapMe(me);let seen=null;try{seen=JSON.parse(ls.get(seenKey())||"null")}catch(e){}
-  if(!seen||seen.name!==me||!seen.m){ls.set(seenKey(),JSON.stringify(cur));return ""}
-  const items=[];
+  if(!seen||seen.name!==me||!seen.m){ls.set(seenKey(),JSON.stringify(cur));return []}
+  const items=[],WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
   Object.keys(cur.m).sort().forEach(k=>{if(k<todayKey)return;const a=seen.m[k],b=cur.m[k];
     if(!a){items.push(`Neuer Plan: <b>${MON[+k.slice(5)-1]} ${k.slice(0,4)}</b>`);return}
     b.forEach((c,i)=>{const d=dk(k,i+1);if(d<todayStr||(a[i]||"")===c)return;
-      items.push(`${i+1}.${+k.slice(5)}.: <s>${esc(a[i]||"frei")}</s> → <b>${esc(c||"frei")}</b>`)})});
-  if(!items.length){ls.set(seenKey(),JSON.stringify(cur));return ""}
+      items.push(`${WD[dt(k,i+1).getDay()]} ${i+1}.${+k.slice(5)}.: <s>${esc(a[i]||"frei")}</s> → <b>${esc(c||"frei")}</b>`)})});
+  if(!items.length)ls.set(seenKey(),JSON.stringify(cur));
+  return items}
+function newsCard(){const items=newsItems();if(!items.length)return "";
   const more=items.length>4?`<li class="mo">+ ${items.length-4} weitere</li>`:"";
   return `<div class="news" role="status"><div class="nh"><b>🔔 Neu seit deinem letzten Besuch</b><button id="newsOk">Gesehen</button></div><ul>${items.slice(0,4).map(x=>`<li>${x}</li>`).join("")}${more}</ul></div>`}
 function renderDay(){
@@ -492,7 +495,7 @@ $("sheet").addEventListener("submit",async e=>{e.preventDefault();const pw=$("pw
   btn.disabled=false;btn.textContent="Anmelden"});
 
 /* ---------- Navigation ---------- */
-function render(){renderTop();if(mode==="food")renderFood();else if(mode==="team")renderTeam();else if(mode==="month")renderMonth();else renderDay();
+function render(){renderTop();{const tb=document.querySelector('.tabs button[data-mode="day"]');if(tb)tb.classList.toggle("dot",mode!=="day"&&newsItems().length>0)}if(mode==="food")renderFood();else if(mode==="team")renderTeam();else if(mode==="month")renderMonth();else renderDay();
   const tb=$("todayB");tb.hidden=!plans[todayKey]||mode==="food"||(month===todayKey&&(mode!=="day"||day===now.getDate()))}
 const go=m=>{mode=m;ls.set("bp-mode",m);render();scrollTo({top:0})};
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-mode]");if(b)go(b.dataset.mode)});

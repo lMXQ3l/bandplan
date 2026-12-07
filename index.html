@@ -356,11 +356,11 @@ let freeOpen=false;
 /* ---------- Monat ---------- */
 function renderMonth(){
   const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
-  const me=getMe(),sel=(role!=="demo"&&me)?me:(monthWho||me||""),mp=p.people.find(x=>x.name===sel);
+  const me=getMe(),sel=me||"",mp=p.people.find(x=>x.name===sel);
   const names=p.people.map(x=>x.name).sort((a,b)=>a.localeCompare(b,"de"));
-  const fixed=role!=="demo"&&!!me;
+  const fixed=true;
   let h=`<div class="head"><h2>${esc(mLabel(month))}</h2></div>`+(fixed?"":`<div class="mwho"><select id="mWho" aria-label="Monat von">${nameOpts(names,sel,sel?"":`<option value="">Name wählen …</option>`)}</select>${monthWho&&me&&monthWho!==me?`<button id="mBack">Zu mir</button>`:""}</div>`);
-  if(!mp){v.innerHTML=h+`<p class="empty">${sel&&sel===BOSS()?`${esc(short(sel))} steht nicht im Dienstplan. Mo–Fr Chef, wenn niemand I6 hat.`:"Wähle einen Namen, dann siehst du den ganzen Monat."}</p>`;return}
+  if(!mp){v.innerHTML=h+`<p class="empty">${sel&&sel===BOSS()?`${esc(short(sel))} steht nicht im Dienstplan. Mo–Fr Chef, wenn niemand I6 hat.`:`<button class="pick" id="pickMe" style="text-align:center">👋 Wähle zuerst deinen Namen</button>`}</p>`;return}
   const n=dim(month);let nW=0,nF=0;const ab={},eff=[];
   for(let d=1;d<=n;d++){let c=(mp.days[d-1]||"").trim(),cov=false;if(!c){const s=sickCover(mp.name,month,d);if(s){c=s;cov=true}}eff[d]={c,cov};if(!c)nF++;else if(OFF.includes(c)||c==="?")ab[c]=(ab[c]||0)+1;else nW++}
   h+=`<div class="mstat"><span><b>${nW}</b> Dienste</span><span><b>${nF}</b> frei</span>${Object.keys(ABW).filter(k=>ab[k]).map(k=>`<span><b>${ab[k]}</b> ${ABW[k]}</span>`).join("")}</div><div class="cal">${["Mo","Di","Mi","Do","Fr","Sa","So"].map((w,i)=>`<div class="wd${i>4?" we":""}">${w}</div>`).join("")}`;

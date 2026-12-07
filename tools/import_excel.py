@@ -2,10 +2,10 @@
 # Runs on a PC/server, never on the phone. The app only sees the new plan.
 #
 # usage (from repo root):
-#   python3 -I tools/import_excel.py PLAN.xlsx --target team.enc.json --pw-env BP_TEAM_PW [--month 2026-12] [--dry-run]
+#   python3 -I tools/import_excel.py PLAN.xlsx --target team.enc.json --copy-to chef.enc.json --pw-env BP_TEAM_PW [--month 2026-12] [--dry-run]
 #
 # Expected sheet layout (auto-detected, extra rows/columns are ignored):
-#   - one row with the day numbers 1, 2, 3, ... (the header row)
+#   - one row with the day numbers 1, 2, 3, ... or real dates (the header row)
 #   - names in the column left of day 1 ("Nachname, Vorname")
 #   - optional column with the employment rate (e.g. "100%") between name and day 1
 #   - the shift codes (I9a, I6, LD, U, ZA, K, ...) in the day cells
@@ -38,15 +38,23 @@ def dec(box, pw):
     return json.loads(AESGCM(key).decrypt(base64.b64decode(box["iv"]), base64.b64decode(box["ct"]), None))
 
 
-def cell(v):
+HDR_MONTHS = []   # (year, month) of date cells in the header (exports often use real dates)
+
+
+def cell(c):
+    v = c.value
     if v is None: return ""
+    if isinstance(v, (datetime.datetime, datetime.date)):
+        HDR_MONTHS.append((v.year, v.month)); return str(v.day)
+    if isinstance(v, (int, float)) and "%" in (c.number_format or ""):
+        return f"{round(v * 100)}%"      # 1.0 formatted as percent -> "100%"
     if isinstance(v, float) and v.is_integer(): v = int(v)
     return str(v).strip()
 
 
 def read_sheet(path, month_arg):
     ws = openpyxl.load_workbook(path, data_only=True).active
-    rows = [[cell(c) for c in r] for r in ws.iter_rows(values_only=True)]
+    rows = [[cell(c) for c in r] for r in ws.iter_rows()]
     # header row: the first row that contains 1,2,3,...,28+ in consecutive cells
     hdr = None
     for ri, r in enumerate(rows):
@@ -66,6 +74,8 @@ def read_sheet(path, month_arg):
                 mm = re.search(r"(" + "|".join(MONTHS + list(ALIAS)) + r")\s+(20\d\d)", v.lower())
                 if mm: found = (int(mm.group(2)), MONTHS.index(ALIAS.get(mm.group(1), mm.group(1))) + 1); break
             if found: break
+        if not found and HDR_MONTHS:     # header made of dates: the most common month
+            found = max(set(HDR_MONTHS), key=HDR_MONTHS.count)
         if not found: sys.exit("Monat nicht gefunden – bitte --month JJJJ-MM angeben.")
         y, m = found
     n = calendar.monthrange(y, m)[1]
@@ -104,6 +114,7 @@ def main():
     ap = argparse.ArgumentParser(description="Dienstplan aus Excel in die App übernehmen")
     ap.add_argument("xlsx"); ap.add_argument("--target", required=True); ap.add_argument("--pw-env", required=True)
     ap.add_argument("--month"); ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--copy-to", nargs="*", default=[], help="identische Kopien, z. B. chef.enc.json")
     a = ap.parse_args()
     pw = os.environ.get(a.pw_env) or sys.exit(f"Passwort fehlt: Umgebungsvariable {a.pw_env} ist nicht gesetzt.")
     key, people, unknown = read_sheet(a.xlsx, a.month)
@@ -121,8 +132,9 @@ def main():
     if unknown: print("Achtung, unbekannte Kürzel:", ", ".join(sorted(unknown)))
     if old and new_ch > 60: print("Achtung, sehr viele Änderungen – ist es der richtige Monat? Im Zweifel erst mit --dry-run prüfen.")
     if a.dry_run: print("Probelauf – nichts gespeichert."); return
-    json.dump(enc(data, pw), open(a.target, "w"))
-    print("Gespeichert:", a.target)
+    box = enc(data, pw)
+    for t in [a.target] + a.copy_to:
+        json.dump(box, open(t, "w")); print("Gespeichert:", t)
 
 
 if __name__ == "__main__":

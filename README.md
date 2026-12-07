@@ -1,3 +1,3 @@
 # BandPlan
 
-Kleine Web-App: Dienstplan und Speiseplan fürs Team. Ohne Passwort werden nur Beispieldaten mit erfundenen Namen angezeigt.
+Kleine Web-App: Dienstplan und Speiseplan fürs Team. Der Plan ist verschlüsselt und nur mit Passwort lesbar.

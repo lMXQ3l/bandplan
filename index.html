@@ -42,8 +42,6 @@ button{cursor:pointer}
 .av.none{background:var(--card);color:var(--mut);border:1px dashed var(--mut)}
 /* layout */
 main{max-width:760px;margin:0 auto;padding:12px var(--gut) calc(92px + var(--safe-b))}
-.demo{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--c-LD) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--c-LD) 35%,var(--bg));border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:14px}
-.demo span{flex:1}.demo button{border:none;background:var(--c-LD);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px;font-size:14px}
 h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:14px 0 12px}
 .count{font-size:14px;color:var(--mut);text-align:right;white-space:nowrap}.count b{display:block;font-size:24px;line-height:1;color:var(--ink)}
@@ -185,6 +183,16 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 .sh .box b{color:var(--ink)}
 .meFix{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);font-size:17px;font-weight:800}
 .meFix small{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-top:3px}
+body.locked .top .msel,body.locked .top .av,body.locked .tabs,body.locked .top{display:none!important}
+.gate{min-height:calc(100dvh - 40px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 4px calc(24px + var(--safe-b))}
+.gate img{width:88px;height:88px;border-radius:22px;margin-bottom:16px}
+.gate h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.02em}
+.gate p{margin:6px 0 26px;color:var(--mut);font-size:16px}
+.gate form{width:100%;max-width:360px;display:grid;gap:12px}
+.gate input{width:100%;appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:14px;padding:15px 14px;background:var(--card);font-size:18px;color:var(--ink);text-align:center}
+.gate button{border:none;border-radius:14px;padding:15px;font-size:18px;font-weight:800;background:#2d6ae0;color:#fff}
+.gate button:disabled{opacity:.6}
+.gate .err{color:var(--red);font-size:15px;font-weight:600}
 .sh .lnk{display:block;margin:2px auto 0;background:none;border:none;color:#d14343;font-weight:600;font-size:15px;padding:10px 16px}
 .sh .box b{color:var(--ink)}
 .sh .err{color:var(--red);font-size:14px;margin-top:6px}
@@ -202,7 +210,6 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 </div></header>
 
 <main>
-  <div class="demo" id="demo" hidden><span><b>Beispieldaten</b> mit erfundenen Namen</span><button id="demoLogin">Anmelden</button></div>
   <div id="view"><p class="empty">Lädt …</p></div>
   <button class="todayb" id="todayB" hidden>↩︎ Heute</button>
 </main>
@@ -254,11 +261,10 @@ const inD=(v,k)=>[].concat(v).includes(k);
 const pDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||"");return m?{m:`${m[1]}-${m[2]}`,d:+m[3]}:null};
 
 /* ---------- state ---------- */
-let data=null,plans={},role="demo",month=null,day=null,monthWho=null,food=null,foodDay=null;
+let data=null,plans={},role="team",month=null,day=null,monthWho=null,food=null,foodDay=null;
 let mode=["day","month","team","food"].includes(ls.get("bp-mode"))?ls.get("bp-mode"):"day";
-const meKey=()=>"bp-me-"+role;  // demo und echter Plan merken sich den Namen getrennt
-const DEMO_ME="Berger, Anna";  // Demo: feste Beispielperson, keine Namenswahl
-const getMe=()=>role==="demo"?DEMO_ME:(ls.get(meKey())||"");
+const meKey=()=>"bp-me-"+role;  // Name pro Rolle gespeichert
+const getMe=()=>ls.get(meKey())||"";
 const setMe=n=>ls.set(meKey(),n||null);
 const BOSS=()=>data&&data.boss||"";
 
@@ -277,7 +283,7 @@ async function login(pw){
   }
   return null}
 async function restore(){const s=ls.get("bp-key");if(!s)return null;
-  try{const {file,k}=JSON.parse(s);return (await tryFile(file,null,b64(k))).d}catch(e){if(e instanceof DOMException)ls.set("bp-key",null);return null}}
+  try{const {file,k}=JSON.parse(s);return (await tryFile(file,null,b64(k))).d}catch(e){if(e instanceof DOMException){ls.set("bp-key",null);return null}return e instanceof TypeError?"offline":null}}
 function logout(){ls.set("bp-me-team",null);ls.set("bp-me-chef",null);ls.set("bp-key",null);location.reload()}
 
 /* ---------- Feiertage Österreich ---------- */
@@ -309,7 +315,6 @@ function renderTop(){
   $("month").hidden=mode==="food"||!ks.length;
   const me=getMe(),av=$("av");av.textContent=me?me.split(",").map(s=>s.trim()[0]||"").reverse().join("").toUpperCase():"?";av.classList.toggle("none",!me);
   $("pill").hidden=role==="team";$("pill").textContent=role==="demo"?"Demo":"Chef";$("pill").classList.toggle("chef",role==="chef");
-  $("demo").hidden=role!=="demo";
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.mode===mode?"page":"false"));
 }
 
@@ -434,26 +439,19 @@ function renderFood(){const v=$("view");
 /* ---------- Profil / Anmelden ---------- */
 function renderSheet(){
   const names=allNames(),me=getMe();
-  $("whoBox").hidden=role==="demo";
-  const locked=role!=="demo"&&!!me&&!pickOpen;
+  const locked=!!me&&!pickOpen;
   $("who").hidden=locked;$("meFix").hidden=!locked;
   if(locked)$("meFix").innerHTML=`${esc(short(me))}<small>Falscher Name? Unten abmelden und neu anmelden.</small>`;
   $("who").innerHTML=nameOpts(names.includes(me)||me===BOSS()?names:names,me,`<option value="">Name wählen …</option>`);
   const ab=$("authBox"),ob=$("outBox"),cl=$("shClose");
   const p=plans[month],st=p&&((p.source||"").match(/Stand (\d\d\.\d\d\.\d{4})/)||[])[1];
-  if(role==="demo"){
-    ab.innerHTML=`<form id="loginF"><label for="pw">Passwort</label><div class="row2"><input id="pw" type="password" autocomplete="current-password" enterkeyhint="go" required><button class="btn" style="flex:0 0 auto;width:auto">Anmelden</button></div><div class="err" id="pwErr" hidden></div></form>`;
-    ab.hidden=false;ob.innerHTML="";cl.className="btn sec";
-    $("info").innerHTML="Du siehst <b>erfundene Beispieldaten</b> am Beispiel von Anna Berger. Mit dem Passwort siehst du den echten Plan und wählst deinen Namen.";
-  }else{
     ab.innerHTML="";ab.hidden=true;cl.className="btn";
     ob.innerHTML=`<button class="lnk" id="logout">Abmelden</button>`;
     $("info").innerHTML=`<b>✓ Angemeldet</b><br>${p?(st?"Plan vom "+esc(st):esc(mLabel(month))):"–"}${p&&p.savedAt?` · aktualisiert ${new Date(p.savedAt).toLocaleDateString("de-AT")}`:""}<br>Dein Name bleibt nur auf diesem Handy.`;
-  }
 }
 let pickOpen=false;
-function openSheet(){pickOpen=role==="demo"||!getMe();renderSheet();$("sheet").showModal()}
-$("av").onclick=openSheet;$("demoLogin").onclick=()=>{openSheet();setTimeout(()=>{const pw=$("pw");if(pw)pw.focus()},50)};
+function openSheet(){pickOpen=!getMe();renderSheet();$("sheet").showModal()}
+$("av").onclick=openSheet;
 $("shClose").onclick=()=>$("sheet").close();
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))$("sheet").close()});
 $("who").onchange=e=>{setMe(e.target.value);monthWho=null;render()};
@@ -487,12 +485,19 @@ $("view").addEventListener("touchend",e=>{if(tx===null)return;const dx=e.changed
 document.addEventListener("keydown",e=>{if(mode!=="day"||e.target.closest("select,input,dialog"))return;const n=month&&dim(month);if(!n)return;if(e.key==="ArrowRight"&&day<n)setDay(day+1);if(e.key==="ArrowLeft"&&day>1)setDay(day-1)});
 
 /* ---------- Start ---------- */
-function use(d){data=d;role=d.role||"demo";plans=d.plans||{};const ks=Object.keys(plans).sort();month=ks.includes(todayKey)?todayKey:ks[ks.length-1]||null;day=null;monthWho=null;render()}
+function use(d){document.body.classList.remove("locked");data=d;role=d.role||"team";plans=d.plans||{};const ks=Object.keys(plans).sort();month=ks.includes(todayKey)?todayKey:ks[ks.length-1]||null;day=null;monthWho=null;render()}
 (async()=>{
-  let d=await restore();
-  if(!d){try{d=await getJSON("demo.json")}catch(e){$("view").innerHTML=`<p class="empty">Keine Verbindung. Bitte später nochmal öffnen.</p>`;return}}
-  use(d);
+  const d=await restore();
+  if(d==="offline"){$("view").innerHTML=`<p class="empty">Keine Verbindung. Bitte später nochmal öffnen.</p>`;return}
+  if(d)use(d);else showGate();
 })();
+function showGate(){document.body.classList.add("locked");
+  $("view").innerHTML=`<div class="gate"><img src="icons/icon-192.png" alt=""><h1>BandPlan</h1><p>Dienstplan · Bitte Passwort eingeben</p>
+  <form id="gateF" autocomplete="on"><input id="gpw" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="Passwort" required aria-label="Passwort"><button>Anmelden</button><div class="err" id="gErr" hidden></div></form></div>`;
+  $("gateF").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector("button"),err=$("gErr");btn.disabled=true;btn.textContent="…";err.hidden=true;
+    try{const d=await login($("gpw").value);if(d){use(d);if(!getMe())openSheet();return}err.textContent="Passwort stimmt nicht.";err.hidden=false}
+    catch(x){err.textContent="Keine Verbindung. Bitte später nochmal versuchen.";err.hidden=false}
+    btn.disabled=false;btn.textContent="Anmelden"}}
 getJSON("menu.json").then(f=>{food=f;if(mode==="food")render()}).catch(()=>{food={}});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 }

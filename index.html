@@ -217,7 +217,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 <dialog class="sheet" id="sheet" aria-labelledby="shTitle"><div class="sh">
   <div class="grab"></div>
   <h3 id="shTitle">Mein BandPlan</h3>
-  <div><label for="who">Ich bin</label><select id="who"></select><div class="meFix" id="meFix" hidden></div></div>
+  <div id="whoBox"><label for="who">Ich bin</label><select id="who"></select><div class="meFix" id="meFix" hidden></div></div>
   <div id="authBox"></div>
   <div class="box" id="info"></div>
   <button class="btn sec" id="shClose">Fertig</button>
@@ -257,7 +257,8 @@ const pDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||"");return m?{m:`${m
 let data=null,plans={},role="demo",month=null,day=null,monthWho=null,food=null,foodDay=null;
 let mode=["day","month","team","food"].includes(ls.get("bp-mode"))?ls.get("bp-mode"):"day";
 const meKey=()=>"bp-me-"+role;  // demo und echter Plan merken sich den Namen getrennt
-const getMe=()=>ls.get(meKey())||"";
+const DEMO_ME="Berger, Anna";  // Demo: feste Beispielperson, keine Namenswahl
+const getMe=()=>role==="demo"?DEMO_ME:(ls.get(meKey())||"");
 const setMe=n=>ls.set(meKey(),n||null);
 const BOSS=()=>data&&data.boss||"";
 
@@ -430,6 +431,7 @@ function renderFood(){const v=$("view");
 /* ---------- Profil / Anmelden ---------- */
 function renderSheet(){
   const names=allNames(),me=getMe();
+  $("whoBox").hidden=role==="demo";
   const locked=role!=="demo"&&!!me&&!pickOpen;
   $("who").hidden=locked;$("meFix").hidden=!locked;
   if(locked)$("meFix").innerHTML=`${esc(short(me))}<small>Falscher Name? Unten abmelden und neu anmelden.</small>`;
@@ -439,7 +441,7 @@ function renderSheet(){
   if(role==="demo"){
     ab.innerHTML=`<form id="loginF"><label for="pw">Passwort</label><div class="row2"><input id="pw" type="password" autocomplete="current-password" enterkeyhint="go" required><button class="btn" style="flex:0 0 auto;width:auto">Anmelden</button></div><div class="err" id="pwErr" hidden></div></form>`;
     ab.hidden=false;ob.innerHTML="";cl.className="btn sec";
-    $("info").innerHTML="Du siehst <b>erfundene Beispieldaten</b>. Echte Namen erscheinen erst nach der Anmeldung.";
+    $("info").innerHTML="Du siehst <b>erfundene Beispieldaten</b> am Beispiel von Anna Berger. Mit dem Passwort siehst du den echten Plan und wählst deinen Namen.";
   }else{
     ab.innerHTML="";ab.hidden=true;cl.className="btn";
     ob.innerHTML=`<button class="lnk" id="logout">Abmelden</button>`;

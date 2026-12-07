@@ -24,6 +24,22 @@ CHEF2 = "Leitner, Paul"           # has I6 on some days
 BOSS = "Brandstätter, Karin"      # Chef Mo-Fr, not in the plan
 SPECIAL = {"Lang, Petra": "A2", "Fuchs, Martina": "C2"}
 INFO = ["100%", "100%", "75%", "100%", "50%", "100%", "75%"]
+def easter(y):
+    a, b, c = y % 19, y // 100, y % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25; g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    mm = (a + 11 * h + 22 * l) // 451
+    mo = (h + l - 7 * mm + 114) // 31; da = (h + l - 7 * mm + 114) % 31 + 1
+    return datetime.date(y, mo, da)
+HOL = set()
+for _y in (2026, 2027):
+    for _m, _d in [(1, 1), (1, 6), (5, 1), (8, 15), (10, 26), (11, 1), (12, 8), (12, 25), (12, 26)]:
+        HOL.add(datetime.date(_y, _m, _d))
+    for _o in (1, 39, 50, 60):
+        HOL.add(easter(_y) + datetime.timedelta(days=_o))
 MONTHS = [(2026, m) for m in (10, 11, 12)] + [(2027, m) for m in range(1, 13)]
 plans = {}
 for (y, m) in MONTHS:
@@ -42,7 +58,7 @@ for (y, m) in MONTHS:
             else:
                 p = rate * (.6 if wd >= 5 else 1)
                 c = ("LD" if rnd.random() < .18 else "I9a") if rnd.random() < p else ""
-            days.append(c)
+            days.append({"I6": "L", "LD": "F", "I9a": "T", "A2": "S", "C2": "S"}.get(c, c))
         if rnd.random() < .45:   # absence block
             s = rnd.randint(1, n - 6); code = rnd.choice(["U", "U", "U", "ZA", "K"]); ln = 2 if code == "ZA" else rnd.randint(3, 7) if code == "K" else rnd.randint(5, 9)
             for d in range(s, min(n, s + ln) + 1):
@@ -50,11 +66,23 @@ for (y, m) in MONTHS:
         if rnd.random() < .3:
             d = rnd.randint(1, n); days[d - 1] = rnd.choice(["FW", "ZK"])
         people.append({"name": name, "info": info, "days": days})
+    # the head (Leitung) is a normal row in the demo: L on workdays when Leitner has no L
+    lead = people[0]["days"]
+    bd = []
+    for d in range(1, n + 1):
+        t = datetime.date(y, m, d)
+        bd.append("L" if t.weekday() < 5 and t not in HOL and lead[d - 1] != "L" else "")
+    if rnd.random() < .25:
+        s0 = rnd.randint(1, n - 6)
+        for d in range(s0, min(n, s0 + 6) + 1):
+            if datetime.date(y, m, d).weekday() < 5 and datetime.date(y, m, d) not in HOL:
+                bd[d - 1] = "U"; lead[d - 1] = "L"
+    people.insert(0, {"name": BOSS, "info": "100%", "days": bd})
     key = f"{y}-{m:02d}"
     a, b = rnd.sample(NAMES, 2)
     ch = [{"type": "tausch", "a": a, "b": b, "d1": f"{key}-{rnd.randint(3, 13):02d}", "d2": f"{key}-{rnd.randint(14, 26):02d}", "at": f"{key}-01T08:00:00"}]
     plans[key] = {"month": key, "source": "Beispielplan", "people": people, "changes": ch}
-json.dump(enc({"role": "demo", "boss": BOSS, "favs": [BOSS, CHEF2], "plans": plans}, PW), open(f"{OUT}/team.enc.json", "w"))
+json.dump(enc({"role": "demo", "boss": "", "favs": [BOSS, CHEF2], "plans": plans}, PW), open(f"{OUT}/team.enc.json", "w"))
 
 # ---- app shell: copy of the real app, own storage keys, own cache, shared menu ----
 h = open(f"{ROOT}/index.html", encoding="utf-8").read()
@@ -73,6 +101,27 @@ sub("localStorage.getItem(k)", 'localStorage.getItem("demo-"+k)')
 sub("localStorage.removeItem(k):localStorage.setItem(k,v)", 'localStorage.removeItem("demo-"+k):localStorage.setItem("demo-"+k,v)')
 sub("</style>", ".bn{display:flex;flex-direction:column;line-height:1.02}.bn small{font-size:10.5px;font-weight:700;color:var(--mut);letter-spacing:.12em;text-transform:uppercase}.gate h1{font-size:31px}.brand{gap:6px;padding-right:10px;flex:none}.brand .pill{font-size:10px;padding:3px 7px;flex:none;white-space:nowrap}@media(max-width:380px){.brand .pill{display:none}.brand{font-size:18px;padding-right:2px}}.gate p:has(+.demoPw){margin-bottom:12px}.gate .demoPw{margin:0 0 22px;padding:8px 14px;border-radius:10px;background:color-mix(in srgb,#2d6ae0 16%,transparent);color:#9dbcff;font-size:15px}.gate .demoPw b{color:#fff;letter-spacing:.5px}\n</style>")
 sub('ls.set("bp-key",null);location.reload()', 'ls.set("bp-key",null);ls.set("bp-me-demo",null);location.reload()')
+# readable shift names and times for the demo
+sub('const CODES={I9a:"Dienst I9a",I6:"Dienst I6",LD:"Dienst LD",A2:"Sonderdienst A2",C2:"Sonderdienst C2",I2:"Sonderdienst I2",',
+    'const TIMES={L:"6:30–14:10",F:"5:00–13:20",T:"7:00–15:20",S:"8:00–12:00"};const CODES={L:"Leitung",F:"Frühdienst",T:"Tagdienst",S:"Sonderdienst",')
+sub('</style>', ':root{--c-L:var(--c-I6);--c-F:var(--c-LD);--c-T:var(--c-I9a);--c-S:var(--c-A2)}.grp.slim .rw small,.grp.slim .rw.mine::after{display:none}.grp h3 .tm{font-size:13px;font-weight:600;color:var(--mut);margin-left:6px;letter-spacing:0}\n</style>')
+sub('(x.days[d-1]||"").trim()==="I6")};', '(x.days[d-1]||"").trim()==="L")};')
+sub('--c-I6)"><div class="big"><b>Chef</b><small>Mo–Fr</small>', '--c-L)"><div class="big"><b>L</b><small>Mo–Fr</small>')
+sub('(isTd?"Heute Chef":"Chef")', '(isTd?"Heute Leitung · ":"Leitung · ")+TIMES.L')
+sub('(isTd?"Heute hat jemand anderer I6":"Jemand anderer hat I6")', '(isTd?"Heute hat jemand anderer die Leitung":"Jemand anderer hat die Leitung")')
+sub('const TIME={I9a:"7:00–15:20"};const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`Dienst ${c}${TIME[c]?" · "+TIME[c]:""}`;',
+    'const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`${CODES[c]||"Dienst "+c}${TIMES[c]?" · "+TIMES[c]:""}`;')
+sub('if(!groups.I6&&bossExtra(month,day,p))groups.I6=', 'if(!groups.L&&bossExtra(month,day,p))groups.L=')
+sub('const ord=c=>c==="I6"?-1', 'const ord=c=>c==="L"?-1')
+sub('grp(c,c==="I6"?"slim":"")', 'grp(c,c==="L"?"slim":"")')
+sub('<h3><span>${esc(c)}${CODES[c]&&!CODES[c].split(" ").includes(c)?` · ${esc(CODES[c])}`:""}</span>',
+    '<h3><span>${esc(CODES[c]||c)}${TIMES[c]?`<small class="tm">${TIMES[c]}</small>`:""}</span>')
+sub('steht nicht im Dienstplan. Mo–Fr Chef, wenn niemand I6 hat.', 'steht nicht im Dienstplan. Mo–Fr in der Leitung, wenn sonst niemand eingeteilt ist.')
+sub('if(BOSS())used.add("I6");', 'if(BOSS())used.add("L");')
+sub('const LBL={I9a:"normaler Dienst · 7:00–15:20",I6:"Chef",LD:"Frühdienst",A2:"Sonderdienst",C2:"Sonderdienst",};',
+    'const LBL=Object.fromEntries(Object.keys(TIMES).map(k=>[k,CODES[k]+" · "+TIMES[k]]));')
+sub('mit, wenn niemand I6 hat.</p>', 'mit, wenn sonst niemand die Leitung hat.</p>')
+assert "I6" not in h.replace("--c-I6", ""), [l for l in h.splitlines() if "I6" in l.replace("--c-I6","")][:3]
 open(f"{OUT}/index.html", "w", encoding="utf-8").write(h)
 
 sw = open(f"{ROOT}/sw.js").read()

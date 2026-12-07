@@ -103,13 +103,13 @@ sub("</style>", ".bn{display:flex;flex-direction:column;line-height:1.02}.bn sma
 sub('ls.set("bp-key",null);location.reload()', 'ls.set("bp-key",null);ls.set("bp-me-demo",null);location.reload()')
 # readable shift names and times for the demo
 sub('const CODES={I9a:"Dienst I9a",I6:"Dienst I6",LD:"Dienst LD",A2:"Sonderdienst A2",C2:"Sonderdienst C2",I2:"Sonderdienst I2",',
-    'const TIMES={L:"6:30–14:10",F:"5:00–13:20",T:"7:00–15:20",S:"8:00–12:00"};const CODES={L:"Leitung",F:"Frühdienst",T:"Tagdienst",S:"Sonderdienst",')
+    'const TIMES={L:"6:30–14:50",F:"5:00–13:20",T:"7:00–15:20",S:"8:00–12:00"};const CODES={L:"Leitung",F:"Frühdienst",T:"Tagdienst",S:"Sonderdienst",')
 sub('</style>', ':root{--c-L:var(--c-I6);--c-F:var(--c-LD);--c-T:var(--c-I9a);--c-S:var(--c-A2)}.grp.slim .rw small,.grp.slim .rw.mine::after{display:none}.grp h3 .tm{font-size:13px;font-weight:600;color:var(--mut);margin-left:6px;letter-spacing:0}\n</style>')
 sub('(x.days[d-1]||"").trim()==="I6")};', '(x.days[d-1]||"").trim()==="L")};')
 sub('--c-I6)"><div class="big"><b>Chef</b><small>Mo–Fr</small>', '--c-L)"><div class="big"><b>L</b><small>Mo–Fr</small>')
-sub('(isTd?"Heute Chef":"Chef")', '(isTd?"Heute Leitung · ":"Leitung · ")+TIMES.L')
+sub('(isTd?"Heute Chef":"Chef")+" · 6:30–14:50"', '(isTd?"Heute Leitung · ":"Leitung · ")+TIMES.L')
 sub('(isTd?"Heute hat jemand anderer I6":"Jemand anderer hat I6")', '(isTd?"Heute hat jemand anderer die Leitung":"Jemand anderer hat die Leitung")')
-sub('const TIME={I9a:"7:00–15:20"};const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`Dienst ${c}${TIME[c]?" · "+TIME[c]:""}`;',
+sub('const TIME={I9a:"7:00–15:20",I6:"6:30–14:50"};const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`Dienst ${c}${TIME[c]?" · "+TIME[c]:""}`;',
     'const what=!c?"Frei":OFF.includes(c)?(CODES[c]||c):`${CODES[c]||"Dienst "+c}${TIMES[c]?" · "+TIMES[c]:""}`;')
 sub('if(!groups.I6&&bossExtra(month,day,p))groups.I6=', 'if(!groups.L&&bossExtra(month,day,p))groups.L=')
 sub('const ord=c=>c==="I6"?-1', 'const ord=c=>c==="L"?-1')
@@ -118,7 +118,7 @@ sub('<h3><span>${esc(c)}${CODES[c]&&!CODES[c].split(" ").includes(c)?` · ${esc(
     '<h3><span>${esc(CODES[c]||c)}${TIMES[c]?`<small class="tm">${TIMES[c]}</small>`:""}</span>')
 sub('steht nicht im Dienstplan. Mo–Fr Chef, wenn niemand I6 hat.', 'steht nicht im Dienstplan. Mo–Fr in der Leitung, wenn sonst niemand eingeteilt ist.')
 sub('if(BOSS())used.add("I6");', 'if(BOSS())used.add("L");')
-sub('const LBL={I9a:"normaler Dienst · 7:00–15:20",I6:"Chef",LD:"Frühdienst",A2:"Sonderdienst",C2:"Sonderdienst",};',
+sub('const LBL={I9a:"normaler Dienst · 7:00–15:20",I6:"Chef · 6:30–14:50",LD:"Frühdienst",A2:"Sonderdienst",C2:"Sonderdienst",};',
     'const LBL=Object.fromEntries(Object.keys(TIMES).map(k=>[k,CODES[k]+" · "+TIMES[k]]));')
 sub('mit, wenn niemand I6 hat.</p>', 'mit, wenn sonst niemand die Leitung hat.</p>')
 assert "I6" not in h.replace("--c-I6", ""), [l for l in h.splitlines() if "I6" in l.replace("--c-I6","")][:3]

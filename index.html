@@ -138,13 +138,13 @@ details.grp[open]>summary h3 em::after{content:"  ▴"}
 .cd.today{outline:2.5px solid var(--green);outline-offset:1px}
 .cd.cov{opacity:.6;border-style:dashed}
 /* team */
-.tw{overflow:auto;max-height:calc(100dvh - 356px - var(--safe-b) - var(--safe-t));border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch;margin:0 calc(-1*var(--gut) + 6px)}
+.tw{overflow:auto;max-height:calc(100dvh - 318px - var(--safe-b) - var(--safe-t));border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch;margin:0 calc(-1*var(--gut) + 6px)}
 .team{border-collapse:separate;border-spacing:0;font-size:13px}
 .team th,.team td{border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding:0;text-align:center}
 .team thead th{position:sticky;top:0;z-index:2;background:var(--bg);font-weight:600;line-height:1.15;padding:4px 0;min-width:38px;color:var(--mut)}
 .team thead th b{display:block;color:var(--ink);font-size:14px}
 .team .nm{position:sticky;left:0;z-index:1;background:var(--bg);text-align:left;padding:2px 8px;min-width:118px;max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:none}
-.team .nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.team .nm small{display:block;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.team .nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.team .nm small{display:block;color:var(--mut);font-size:11px;white-space:normal;line-height:1.2}
 .team thead .nm{z-index:3}
 .team .we{background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
 .team .wk{border-left:2px solid color-mix(in srgb,var(--ink) 35%,var(--bg))}
@@ -183,6 +183,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 .sh .btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .sh .box{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--mut)}
 .sh .box b{color:var(--ink)}
+.meFix{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);font-size:17px;font-weight:800}
+.meFix small{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-top:3px}
 .sh .lnk{display:block;margin:2px auto 0;background:none;border:none;color:#d14343;font-weight:600;font-size:15px;padding:10px 16px}
 .sh .box b{color:var(--ink)}
 .sh .err{color:var(--red);font-size:14px;margin-top:6px}
@@ -215,7 +217,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 <dialog class="sheet" id="sheet" aria-labelledby="shTitle"><div class="sh">
   <div class="grab"></div>
   <h3 id="shTitle">Mein BandPlan</h3>
-  <div><label for="who">Ich bin</label><select id="who"></select></div>
+  <div><label for="who">Ich bin</label><select id="who"></select><div class="meFix" id="meFix" hidden></div></div>
   <div id="authBox"></div>
   <div class="box" id="info"></div>
   <button class="btn sec" id="shClose">Fertig</button>
@@ -275,7 +277,7 @@ async function login(pw){
   return null}
 async function restore(){const s=ls.get("bp-key");if(!s)return null;
   try{const {file,k}=JSON.parse(s);return (await tryFile(file,null,b64(k))).d}catch(e){if(e instanceof DOMException)ls.set("bp-key",null);return null}}
-function logout(){ls.set("bp-key",null);location.reload()}
+function logout(){ls.set("bp-me-team",null);ls.set("bp-me-chef",null);ls.set("bp-key",null);location.reload()}
 
 /* ---------- Feiertage Österreich ---------- */
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
@@ -377,7 +379,7 @@ function renderTeam(){
   const p=plans[month],v=$("view");if(!p){v.innerHTML=`<p class="empty">Noch kein Plan da.</p>`;return}
   const n=dim(month),me=getMe(),swC=new Set();
   Object.values(plans).forEach(q=>(q.changes||[]).forEach(c=>{if(c.type==="tausch")[].concat(c.d1,c.d2).forEach(k=>{swC.add(k+"|"+c.a);swC.add(k+"|"+c.b)})}));
-  let h=`<div class="head"><h2>${esc(mLabel(month))}</h2><div class="count">Feld antippen<br>für den Tag</div></div><input class="tq" id="tq" type="search" placeholder="Name suchen …" autocomplete="off" enterkeyhint="search" value="${esc(teamQ)}"><div class="tbtns"><button id="bChg">↔ Änderungen${(p.changes||[]).length?` <b>${(p.changes||[]).length}</b>`:""}</button><button id="bLeg">Abkürzungen</button></div><div class="tw"><table class="team"><thead><tr><th class="nm">Name</th>`;
+  let h=`<div class="head"><h2>${esc(mLabel(month))}</h2></div><input class="tq" id="tq" type="search" placeholder="Name suchen …" autocomplete="off" enterkeyhint="search" value="${esc(teamQ)}"><div class="tbtns"><button id="bChg">↔ Änderungen${(p.changes||[]).length?` <b>${(p.changes||[]).length}</b>`:""}</button><button id="bLeg">Abkürzungen</button></div><div class="tw"><table class="team"><thead><tr><th class="nm">Name</th>`;
   const cls=[];for(let d=1;d<=n;d++){const t=dt(month,d),w=t.getDay(),hol=holiday(t),isT=month===todayKey&&d===now.getDate();cls[d]=`${w%6===0||hol?"we":""}${isT?" td":""}${w===1&&d>1?" wk":""}`;h+=`<th class="${cls[d]}${hol?" hol":""}" title="${esc(hol)}">${WD[w]}<b>${d}</b></th>`}
   h+=`</tr></thead><tbody>`;const cnt=Array(n+1).fill(0);
   p.people.forEach(x=>{const [ln,fn]=x.name.split(",");h+=`<tr class="${x.name===me?"mine":""}" data-n="${esc(x.name.toLowerCase())}"><th class="nm" title="${esc(x.name)}"><b>${esc(ln.trim())}</b><small>${esc((fn||"").trim())}${x.info?` · ${esc(x.info)}`:""}</small></th>`;
@@ -427,6 +429,9 @@ function renderFood(){const v=$("view");
 /* ---------- Profil / Anmelden ---------- */
 function renderSheet(){
   const names=allNames(),me=getMe();
+  const locked=role!=="demo"&&!!me&&!pickOpen;
+  $("who").hidden=locked;$("meFix").hidden=!locked;
+  if(locked)$("meFix").innerHTML=`${esc(short(me))}<small>Falscher Name? Unten abmelden und neu anmelden.</small>`;
   $("who").innerHTML=nameOpts(names.includes(me)||me===BOSS()?names:names,me,`<option value="">Name wählen …</option>`);
   const ab=$("authBox"),ob=$("outBox"),cl=$("shClose");
   const p=plans[month],st=p&&((p.source||"").match(/Stand (\d\d\.\d\d\.\d{4})/)||[])[1];
@@ -440,7 +445,8 @@ function renderSheet(){
     $("info").innerHTML=`<b>✓ Angemeldet</b><br>${p?(st?"Plan vom "+esc(st):esc(mLabel(month))):"–"}${p&&p.savedAt?` · aktualisiert ${new Date(p.savedAt).toLocaleDateString("de-AT")}`:""}<br>Dein Name bleibt nur auf diesem Handy.`;
   }
 }
-function openSheet(){renderSheet();$("sheet").showModal()}
+let pickOpen=false;
+function openSheet(){pickOpen=role==="demo"||!getMe();renderSheet();$("sheet").showModal()}
 $("av").onclick=openSheet;$("demoLogin").onclick=()=>{openSheet();setTimeout(()=>{const pw=$("pw");if(pw)pw.focus()},50)};
 $("shClose").onclick=()=>$("sheet").close();
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))$("sheet").close()});
